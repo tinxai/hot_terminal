@@ -1,6 +1,7 @@
 /** Card rendering for the Pi adapter. Pure functions of (data, theme), so they can also be rendered outside Pi (README images). */
+import * as fs from "node:fs";
 import * as path from "node:path";
-import { Box, Markdown, Text } from "@earendil-works/pi-tui";
+import { Box, getCapabilities, Image, Markdown, Text } from "@earendil-works/pi-tui";
 import type { HlGroup, Span } from "../../core/actions.ts";
 import type { Kind, Source, Tag } from "../../core/types.ts";
 
@@ -63,6 +64,25 @@ export function paintedText(plain: string, spans: Span[]): string {
 const header = (t: any, title: string, src?: Source) =>
 	new Text(t.fg("dim", `── ${title}${src ? ` · ${src.label ?? `${src.agent} · ${path.basename(src.cwd)}`}` : ""} ──`), 0, 0);
 
+/** Pi detects Kitty/iTerm2 support, but a multiplexer in between may swallow the picture (Herdr does, tested). TAKI_IMAGES=1|0 overrides. */
+export function canShowImages(): boolean {
+	if (process.env.TAKI_IMAGES === "0") return false;
+	if (process.env.TAKI_IMAGES === "1") return !!getCapabilities().images;
+	return !!getCapabilities().images && !process.env.HERDR_PANE_ID;
+}
+
+/** The picture with the model's box on it, if the terminal can show images; otherwise a line with the file path. */
+function addShot(box: Box, t: any, file: string, note: string) {
+	const label = `   ▣ ${note || "image"} ${t.fg("dim", "(model's box)")}`;
+	let b64: string | undefined;
+	try {
+		if (canShowImages()) b64 = fs.readFileSync(file).toString("base64");
+	} catch {}
+	if (!b64) return box.addChild(new Text(`${t.fg("muted", label)}\n${t.fg("dim", `     ${file}`)}`, 0, 0));
+	box.addChild(new Text(t.fg("muted", label), 0, 0));
+	box.addChild(new Image(b64, "image/png", { fallbackColor: (s: string) => t.fg("dim", s) }, { maxWidthCells: 60, maxHeightCells: 16 }));
+}
+
 export function tagCard(data: CardData | undefined, theme: unknown): Box {
 	const t = theme as any;
 	const box = new Box(1, 0);
@@ -76,6 +96,7 @@ export function tagCard(data: CardData | undefined, theme: unknown): Box {
 		if (tag.why) box.addChild(new Text(t.fg("muted", `   ↳ ${tag.why}`), 0, 0));
 		for (const e of tag.evidence ?? []) box.addChild(new Text(t.fg("dim", `   → ${e}`), 0, 0));
 		if (tag.missing) box.addChild(new Text(t.fg("warning", `   ⚠ no step shows: ${tag.missing}`), 0, 0));
+		for (const shot of tag.shots ?? []) addShot(box, t, shot.path, shot.note);
 	}
 	return box;
 }

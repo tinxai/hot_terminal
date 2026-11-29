@@ -67,7 +67,7 @@ Choose a cheaper model for taki with `TAKI_MODEL="provider/id"`. Set `TAKI_DEBUG
 
 <p align="center"><img src="assets/demo.gif" alt="taki demo" width="820"></p>
 
-<p align="center"><sub>30-second walk through: several sessions, colors that stay the same, tag with evidence. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>40-second walk through: several sessions, colors that stay the same, tag with evidence, box on a screenshot. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
 
 ### A. Skim a long answer: tags
 
@@ -127,7 +127,20 @@ When the agent says "fixed, tests pass", the card also shows the steps in the tr
 
 The step lines (`✎` edit, `$` command, `◧` read, `⌕` search) are built **by code** from the real tool calls and their output. The model only says which step numbers back which paragraph, and numbers it invents are dropped. The `⚠` line is the model's reading of what no step shows, so treat it as a hint, not a verdict. taki does **not** score risk or decide whether the agent did right; it only puts the evidence next to the claim so you can judge. It works for sessions of Claude Code, Codex and Pi chosen in the picker or sent through the skill (not for `/tag here`, and not for the automatic tags of Pi's own answers). It looks at the latest turn only, up to the last 40 tool calls.
 
-### I. Ask Pi from inside Claude Code
+### I. A box on the screenshot
+
+If a tool result is a picture (a screenshot the agent took, an image it read), taki sends it to the model together with the claim and asks which region backs the claim. Code then draws that box on the picture, dims everything else, and shows it under the evidence line.
+
+<p align="center"><img src="assets/image-evidence.png" alt="Screenshot with a box around the password field and error text" width="520"></p>
+
+The picture above is a sample login page. The box is what the model returned in a real run in Pi for the claim "a wrong password now shows a red message under the field"; for "I did not touch the Forgot password link" it boxed the link instead (`assets/image-evidence-2.png`).
+
+- **The box is the model's guess.** Code removes impossible boxes (reversed, tiny, covering most of the picture, on a step without a picture), but it cannot tell whether the box is on the right element. The card says "model's box" for that reason.
+- **Needs a model that accepts images.** taki checks this from Pi's model list and sends no pictures otherwise (you still get the text evidence). Pictures are shrunk to 900 px wide, and only the 3 newest of the latest turn are used.
+- **Needs a terminal that can show images.** Pi draws images with the Kitty or iTerm2 protocol (Kitty, Ghostty, WezTerm, iTerm2). **Inside Herdr the picture does not show** (tested), so there taki prints the file path instead. The annotated PNG is always saved in `~/.taki/img/`, so you can open it yourself. `TAKI_IMAGES=1` forces drawing and `TAKI_IMAGES=0` forces the path line.
+- Drawing uses two small pure-JS libraries, `pngjs` and `jpeg-js`, installed with the package.
+
+### J. Ask Pi from inside Claude Code
 
 Say *"use pi to highlight the keywords in the last answer"*. The skill drops a request into `~/.taki/inbox`; Pi picks it up and shows the result in its pane.
 
@@ -152,6 +165,7 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 - taki sees the **last 10 messages** of a session, each cut at 5000 characters. With several sessions, **4 messages** each, and the total is capped, so every extra session means less detail per session.
 - What taki remembers (colors per session, explained terms) lives in `~/.taki/memory.json`. Delete the file to start fresh.
 - Choosing "my own" Claude Code session for the skill uses the most recently written session file. If you run several Claude Code sessions at the same moment, it can pick the wrong one.
+- Annotated screenshots pile up in `~/.taki/img/` (taki never deletes them); clear the folder whenever you like.
 - Results are shown in Pi only. They are not sent back into your agent's context.
 
 ## What to do next
@@ -170,7 +184,7 @@ Not built yet, and not needed right now:
   author  = {Nguyen, Tin},
   title   = {taki: tag, highlight and explain your coding agent's chat},
   year    = {2026},
-  version = {0.2.0},
+  version = {0.3.0},
   url     = {https://github.com/tinxai/taki}
 }
 ```

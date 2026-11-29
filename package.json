@@ -1,6 +1,6 @@
 {
   "name": "taki",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tag, highlight and explain your coding agent's chat. Reads Claude Code, Codex and Pi sessions; shows the result in a Pi pane.",
   "scripts": {
     "typecheck": "tsc -p .",
@@ -20,10 +20,13 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "^1.7.0"
+    "@earendil-works/pi-coding-agent": "^1.7.0",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

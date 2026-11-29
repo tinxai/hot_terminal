@@ -3,10 +3,12 @@
  * Used to point a claim ("tests pass") at the step that backs it. Read-only.
  */
 import * as fs from "node:fs";
-import type { Agent, Session, Step } from "./types.ts";
+import type { Agent, ImageData, Session, Step } from "./types.ts";
 
 const TAIL = 4 * 1024 * 1024;
 const MAX_STEPS = 40;
+const MAX_IMAGES = 3;
+const MAX_IMAGE_CHARS = 2_800_000; // base64 chars, about 2 MB
 
 function lines(file: string): any[] {
 	const fd = fs.openSync(file, "r");
@@ -46,6 +48,22 @@ function textOfOutput(x: unknown): string {
 	return "";
 }
 
+/** First picture in a tool result, in any of the three agents' shapes. */
+function imageOf(x: unknown): ImageData | undefined {
+	if (!Array.isArray(x)) return undefined;
+	for (const b of x as any[]) {
+		let img: ImageData | undefined;
+		if (b?.type === "image" && b.source?.type === "base64") img = { data: String(b.source.data), mime: String(b.source.media_type ?? "image/png") }; // Claude Code
+		else if (b?.type === "image" && typeof b.data === "string") img = { data: b.data, mime: String(b.mimeType ?? "image/png") }; // Pi
+		else if (b?.type === "input_image" && typeof b.image_url === "string") {
+			const m = b.image_url.match(/^data:([^;]+);base64,(.*)$/s); // Codex
+			if (m) img = { data: m[2]!, mime: m[1]! };
+		}
+		if (img && img.data.length <= MAX_IMAGE_CHARS && /^image\/(png|jpeg|jpg)$/.test(img.mime)) return img;
+	}
+	return undefined;
+}
+
 function summarize(tool: string, input: any): string {
 	if (typeof input === "string") {
 		// Codex wraps shell commands in a small script: text(await tools.exec_command({cmd:"..."}))
@@ -82,9 +100,10 @@ export function readSteps(session: Session): Step[] {
 		steps.push(st);
 		byId.set(id, st);
 	};
-	const finish = (id: string, out: string, failed: boolean) => {
+	const finish = (id: string, out: string, failed: boolean, image?: ImageData) => {
 		const st = byId.get(id);
 		if (!st) return;
+		if (image) st.image = image;
 		st.output = tailOf(out);
 		st.failed = failed || /\b(exit code|exited with|status)[: ]+[1-9]\d*\b/i.test(out.slice(0, 200));
 	};
@@ -99,7 +118,7 @@ export function readSteps(session: Session): Step[] {
 			if (!Array.isArray(c)) continue;
 			for (const b of c) {
 				if (b?.type === "tool_use") add(b.id, String(b.name), b.input);
-				else if (b?.type === "tool_result") finish(b.tool_use_id, textOfOutput(b.content), !!b.is_error);
+				else if (b?.type === "tool_result") finish(b.tool_use_id, textOfOutput(b.content), !!b.is_error, imageOf(b.content));
 			}
 		} else if (agent === "codex") {
 			const p = o.payload;
@@ -117,7 +136,7 @@ export function readSteps(session: Session): Step[] {
 				} catch {}
 				add(p.call_id, String(p.name), args);
 			} else if (p.type === "custom_tool_call") add(p.call_id, String(p.name), p.input);
-			else if (p.type === "function_call_output" || p.type === "custom_tool_call_output") finish(p.call_id, textOfOutput(p.output), false);
+			else if (p.type === "function_call_output" || p.type === "custom_tool_call_output") finish(p.call_id, textOfOutput(p.output), false, imageOf(p.output));
 		} else {
 			const m = o.message;
 			if (o.type !== "message" || !m) continue;
@@ -126,10 +145,14 @@ export function readSteps(session: Session): Step[] {
 				byId.clear();
 			} else if (m.role === "assistant" && Array.isArray(m.content)) {
 				for (const b of m.content) if (b?.type === "toolCall") add(b.id, String(b.name), b.arguments);
-			} else if (m.role === "toolResult") finish(m.toolCallId, textOfOutput(m.content), !!m.isError);
+			} else if (m.role === "toolResult") finish(m.toolCallId, textOfOutput(m.content), !!m.isError, imageOf(m.content));
 		}
 	}
-	return steps.slice(-MAX_STEPS);
+	const out = steps.slice(-MAX_STEPS);
+	// only the newest few pictures are kept
+	let kept = 0;
+	for (let i = out.length - 1; i >= 0; i--) if (out[i]!.image && ++kept > MAX_IMAGES) delete out[i]!.image;
+	return out;
 }
 
 const ICON: Record<Step["kind"], string> = { run: "$", edit: "✎", read: "◧", search: "⌕", other: "•" };
@@ -141,12 +164,18 @@ export function stepLine(s: Step): string {
 	return `${ICON[s.kind]} ${s.summary.slice(0, 70)}${res}${s.failed ? "  (failed)" : ""}`;
 }
 
+/** The pictures of these steps in prompt order (the order the model receives them). */
+export function imagesOf(steps: Step[]): ImageData[] {
+	return steps.flatMap((s) => (s.image ? [s.image] : []));
+}
+
 /** Compact list for a prompt. */
 export function stepsForPrompt(steps: Step[]): string {
+	let img = 0;
 	return steps
 		.map((s, i) => {
 			const last = s.output.split("\n").map((l) => l.trim()).filter(Boolean).slice(-2).join(" | ").slice(0, 140);
-			return `[${i + 1}] ${s.kind}: ${s.summary.slice(0, 100)}${last ? ` → ${last}` : ""}${s.failed ? " (failed)" : ""}`;
+			return `[${i + 1}] ${s.kind}: ${s.summary.slice(0, 100)}${last ? ` → ${last}` : ""}${s.failed ? " (failed)" : ""}${s.image ? ` [image #${++img}${s.image.width ? `, ${s.image.width}×${s.image.height} px` : ""}]` : ""}`;
 		})
 		.join("\n");
 }

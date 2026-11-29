@@ -18,6 +18,28 @@ export interface Msg {
 
 export type Kind = "steps" | "result" | "conclusion" | "problem" | "decision" | "info";
 
+/** A picture from a tool result (a screenshot the agent took, an image it read). */
+export interface ImageData {
+	data: string; // base64
+	mime: string;
+	/** Set on the copy sent to the model, so its pixel coordinates can be turned back into fractions. */
+	width?: number;
+	height?: number;
+}
+
+/** A region of a step's image that the model says backs the claim. Stored as 0-1000 fractions of the picture, from the top-left. */
+export interface Box {
+	step: number; // 1-based, as numbered in the prompt
+	rect: [number, number, number, number]; // x1, y1, x2, y2
+	note: string;
+}
+
+/** The picture with the box drawn on it, saved to disk. */
+export interface Shot {
+	path: string;
+	note: string;
+}
+
 export interface Tag {
 	kind: Kind;
 	label: string;
@@ -28,6 +50,8 @@ export interface Tag {
 	evidence?: string[];
 	/** Something the paragraph claims that no step in the transcript shows. */
 	missing?: string;
+	boxes?: Box[];
+	shots?: Shot[];
 }
 
 /** One tool call of the agent, with a short form of its output. */
@@ -37,10 +61,11 @@ export interface Step {
 	summary: string;
 	output: string;
 	failed: boolean;
+	image?: ImageData;
 }
 
 /** Any model call: the adapter decides which model and how it is authenticated. */
-export type Complete = (system: string, user: string, signal?: AbortSignal) => Promise<string>;
+export type Complete = (system: string, user: string, signal?: AbortSignal, images?: ImageData[]) => Promise<string>;
 
 /** Where a tagged passage came from, shown on the card so a wrong session is noticed. */
 export interface Source {

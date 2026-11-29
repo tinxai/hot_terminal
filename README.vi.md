@@ -67,7 +67,7 @@ Chọn model rẻ hơn cho taki bằng `TAKI_MODEL="provider/id"`. Đặt `TAKI_
 
 <p align="center"><img src="assets/demo.gif" alt="Demo taki" width="820"></p>
 
-<p align="center"><sub>Clip 30 giây: nhiều phiên, màu giữ nguyên, tag kèm bằng chứng. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>Clip 40 giây: nhiều phiên, màu giữ nguyên, tag kèm bằng chứng, khung trên ảnh chụp. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
 
 ### A. Lướt nhanh câu trả lời dài: tag
 
@@ -127,7 +127,20 @@ Khi agent nói "đã sửa, test pass", thẻ hiện thêm các bước trong tr
 
 Các dòng bước (`✎` sửa file, `$` chạy lệnh, `◧` đọc, `⌕` tìm) do **code** dựng từ tool call và output thật. Model chỉ nói số bước nào ứng với đoạn nào, và số nó bịa ra thì bị loại. Dòng `⚠` là cách model đọc phần mà không bước nào cho thấy, nên coi là gợi ý chứ không phải kết luận. taki **không** chấm điểm rủi ro hay phán xét agent làm đúng hay sai; nó chỉ đặt bằng chứng cạnh nhận định để bạn tự đánh giá. Hoạt động với phiên Claude Code, Codex và Pi chọn trong bảng chọn hoặc gửi qua skill (không có với `/tag here` và với tag tự động cho câu trả lời của chính Pi). Chỉ nhìn lượt gần nhất, tối đa 40 tool call cuối.
 
-### I. Nhờ Pi từ trong Claude Code
+### I. Khung đánh dấu trên ảnh chụp màn hình
+
+Nếu kết quả của một tool là ảnh (ảnh chụp màn hình agent đã chụp, ảnh nó đã đọc), taki gửi ảnh đó cho model cùng với nhận định và hỏi vùng nào chứng minh cho nhận định. Sau đó code vẽ khung lên ảnh, làm tối phần còn lại và hiện ảnh dưới dòng bằng chứng.
+
+<p align="center"><img src="assets/image-evidence.png" alt="Ảnh chụp có khung quanh ô mật khẩu và dòng lỗi" width="520"></p>
+
+Ảnh trên là một trang đăng nhập mẫu. Khung là kết quả model trả về trong một lần chạy thật ở Pi cho nhận định "nhập sai mật khẩu giờ hiện thông báo đỏ dưới ô"; với nhận định "tôi không đụng vào link Forgot password" thì nó khoanh vào chính link đó (`assets/image-evidence-2.png`).
+
+- **Khung là phỏng đoán của model.** Code loại các khung bất khả thi (bị đảo ngược, quá nhỏ, phủ gần hết ảnh, nằm ở bước không có ảnh), nhưng không biết được khung có nằm đúng phần tử hay không. Vì vậy thẻ ghi "model's box".
+- **Cần model nhận được ảnh.** taki kiểm tra điều này từ danh sách model của Pi, nếu không thì không gửi ảnh (bạn vẫn có bằng chứng dạng chữ). Ảnh được thu nhỏ còn rộng 900 px và chỉ dùng 3 ảnh mới nhất của lượt gần nhất.
+- **Cần terminal hiển thị được ảnh.** Pi vẽ ảnh bằng giao thức Kitty hoặc iTerm2 (Kitty, Ghostty, WezTerm, iTerm2). **Trong Herdr ảnh không hiện** (đã test), nên ở đó taki in đường dẫn file. File PNG đã vẽ khung luôn được lưu ở `~/.taki/img/` để bạn tự mở. `TAKI_IMAGES=1` ép vẽ ảnh, `TAKI_IMAGES=0` ép dùng dòng đường dẫn.
+- Việc vẽ dùng hai thư viện JS thuần nhỏ là `pngjs` và `jpeg-js`, được cài kèm gói.
+
+### J. Nhờ Pi từ trong Claude Code
 
 Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*. Skill thả một yêu cầu vào `~/.taki/inbox`, Pi nhặt lên và hiện kết quả ở pane của nó.
 
@@ -152,6 +165,7 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 - taki nhìn thấy **10 tin nhắn cuối** của một phiên, mỗi tin cắt ở 5000 ký tự. Với nhiều phiên thì mỗi phiên **4 tin nhắn** và tổng được giới hạn, nên thêm phiên nghĩa là mỗi phiên bớt chi tiết.
 - Những gì taki nhớ (màu theo phiên, thuật ngữ đã giải thích) nằm trong `~/.taki/memory.json`. Xoá file để bắt đầu lại.
 - Khi skill chọn "phiên Claude Code của chính mình", nó lấy file phiên được ghi gần nhất. Nếu bạn chạy nhiều phiên Claude Code cùng lúc thì có thể chọn nhầm.
+- Ảnh đã vẽ khung được dồn lại trong `~/.taki/img/` (taki không tự xoá); xoá thư mục này lúc nào cũng được.
 - Kết quả chỉ hiện trong Pi, không được đưa ngược vào ngữ cảnh của agent.
 
 ## Việc có thể làm tiếp
@@ -170,7 +184,7 @@ Chưa làm, và hiện chưa cần:
   author  = {Nguyen, Tin},
   title   = {taki: tag, highlight and explain your coding agent's chat},
   year    = {2026},
-  version = {0.2.0},
+  version = {0.3.0},
   url     = {https://github.com/tinxai/taki}
 }
 ```

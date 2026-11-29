@@ -24,6 +24,7 @@ import { type ExtensionAPI, type ExtensionContext, getMarkdownTheme, type Theme 
 import { CURSOR_MARKER, type Focusable, matchesKey, Text, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { EXPLAIN_SYSTEM, explainPrompt, highlightText, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
 import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
+import { annotateTags } from "../../core/annotate.ts";
 import { readSteps } from "../../core/steps.ts";
 import { lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
 import type { Complete, Msg, Session, Source, Step } from "../../core/types.ts";
@@ -84,14 +85,17 @@ function pickModel(ctx: ExtensionContext) {
 const userMsg = (text: string): UserMessage => ({ role: "user", content: [{ type: "text", text }], timestamp: Date.now() });
 
 function completer(ctx: ExtensionContext): Complete {
-	return async (system, user, signal) => {
+	return async (system, user, signal, images) => {
 		const model = pickModel(ctx);
 		if (!model) throw new Error("No model selected");
-		const res = await ctx.modelRegistry.complete(model, { systemPrompt: system, messages: [userMsg(user)] }, { signal });
-		return res.content
+		const msg: any = userMsg(user);
+		for (const img of images ?? []) msg.content.push({ type: "image", data: img.data, mimeType: img.mime });
+		const res = await ctx.modelRegistry.complete(model, { systemPrompt: system, messages: [msg] }, { signal });
+		const outText = res.content
 			.filter((c: any) => c.type === "text")
 			.map((c: any) => c.text)
 			.join("\n");
+		return outText;
 	};
 }
 
@@ -417,9 +421,16 @@ export default function (pi: ExtensionAPI) {
 		try {
 			steps = session ? readSteps(session) : [];
 		} catch {}
-		const { tags, terms } = await withBusy(ctx, "tagging", () => tagText(completer(ctx), text, { steps, glossary: mem.glossary }));
-		log(`tagged ${tags.length} tags (text ${text.length} chars, ${steps.length} steps)`);
+		// pictures are sent only if the model accepts images, and drawn only if the terminal could show them
+		const vision = !!(pickModel(ctx) as any)?.input?.includes?.("image");
+		const { tags, terms } = await withBusy(ctx, "tagging", () => tagText(completer(ctx), text, { steps, glossary: mem.glossary, vision }));
+		log(`tagged ${tags.length} tags (text ${text.length} chars, ${steps.length} steps, ${steps.filter((s) => s.image).length} images, vision=${vision})`);
 		if (tags.length) {
+			try {
+				annotateTags(tags, steps);
+			} catch (e: any) {
+				log(`annotate failed: ${e?.message ?? e}`);
+			}
 			learn(terms);
 			pi.appendEntry<CardData>("taki-card", { tags, source });
 		}

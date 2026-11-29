@@ -3,8 +3,9 @@
  * Adding another action (rewrite, translate...) means adding an entry here; adapters stay thin.
  */
 import { assignColors, conceptsOf, type Memory } from "./memory.ts";
-import { stepLine, stepsForPrompt } from "./steps.ts";
-import type { Complete, Kind, Msg, Step, Tag } from "./types.ts";
+import { prepare } from "./annotate.ts";
+import { imagesOf, stepLine, stepsForPrompt } from "./steps.ts";
+import type { Box, Complete, Kind, Msg, Step, Tag } from "./types.ts";
 
 export const KIND_LIST: Kind[] = ["steps", "result", "conclusion", "problem", "decision", "info"];
 
@@ -53,6 +54,29 @@ The user message also lists the steps (tool calls) the agent ran, numbered like 
 For a paragraph that claims something about the work (a fix, a passing test, a found cause, a changed file), add "steps":[numbers of the steps that directly back that claim]
 and, if part of the claim is not shown by any step, "missing":"short phrase of what is not shown". Use only the given numbers. Leave both out for paragraphs that make no such claim.`;
 
+/** Appended as well when steps carry pictures the model can see. */
+export const IMAGE_SYSTEM = `
+Some steps end with [image #k, W×H px]; those pictures are attached in that order.
+When a paragraph's claim is backed by what a picture shows, add "boxes":[{"step":N,"box":[x1,y1,x2,y2],"note":"what is visible there, max 8 words"}] to that paragraph.
+The box is in pixels of that picture, with (0,0) at its top-left corner, so x is below W and y is below H. Draw it tightly around the part that backs the claim.
+If you cannot point to a specific region, leave "boxes" out. At most 2 boxes per picture.`;
+
+/** A box is kept only if it is a real, reasonably sized region of a step that has a picture. */
+export function parseBox(b: any, steps: Step[]): Box | undefined {
+	const step = Number(b?.step);
+	const r = Array.isArray(b?.box) ? b.box.map(Number) : [];
+	if (!Number.isInteger(step) || !steps[step - 1]?.image || r.length !== 4 || r.some((n: number) => !Number.isFinite(n))) return undefined;
+	const { width: w, height: h } = steps[step - 1]!.image!;
+	if (!w || !h) return undefined;
+	// the model answers in pixels of the picture it saw; keep fractions (0-1000) so the box fits any copy of the picture
+	const clamp = (n: number, max: number) => Math.round((Math.max(0, Math.min(max, n)) / max) * 1000);
+	const [x1, y1, x2, y2] = [clamp(r[0], w), clamp(r[1], h), clamp(r[2], w), clamp(r[3], h)] as [number, number, number, number];
+	if (x2 <= x1 || y2 <= y1) return undefined;
+	const area = ((x2 - x1) * (y2 - y1)) / 1e6;
+	if (area < 0.003 || area > 0.6) return undefined; // too tiny to see, or so big it points at nothing
+	return { step, rect: [x1, y1, x2, y2], note: String(b?.note ?? "").slice(0, 60) };
+}
+
 export interface TagResult {
 	tags: Tag[];
 	terms: string[];
@@ -77,6 +101,8 @@ export function parseTags(raw: string, paragraphs: string[], steps: Step[] = [])
 		const ids: number[] = [...new Set<number>((Array.isArray(t.steps) ? t.steps : []).map(Number))].filter((n) => Number.isInteger(n) && n >= 1 && n <= steps.length);
 		if (ids.length) tag.evidence = ids.slice(0, 3).map((n) => stepLine(steps[n - 1]!));
 		if (typeof t.missing === "string" && t.missing.trim() && steps.length) tag.missing = t.missing.trim().slice(0, 100);
+		const boxes = (Array.isArray(t.boxes) ? t.boxes : []).map((b: any) => parseBox(b, steps)).filter(Boolean).slice(0, 2) as Box[];
+		if (boxes.length) tag.boxes = boxes;
 		rows.push({ p, tag });
 	}
 	const terms = (Array.isArray(obj?.defined) ? obj.defined : []).map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5);
@@ -84,14 +110,17 @@ export function parseTags(raw: string, paragraphs: string[], steps: Step[] = [])
 }
 
 /** Tag a passage. No tags when it is too short to be worth tagging. */
-export async function tagText(complete: Complete, text: string, opts: { signal?: AbortSignal; steps?: Step[]; glossary?: string[] } = {}): Promise<TagResult> {
+export async function tagText(complete: Complete, text: string, opts: { signal?: AbortSignal; steps?: Step[]; glossary?: string[]; vision?: boolean } = {}): Promise<TagResult> {
 	const paragraphs = splitParagraphs(text);
 	if (paragraphs.length < 2) return { tags: [], terms: [] };
-	const steps = opts.steps ?? [];
+	// pictures are only used when the model can see them
+	// the model gets each picture at a known size, and answers in pixels of that picture
+	const steps = (opts.steps ?? []).map((s) => (!s.image ? s : opts.vision ? { ...s, image: prepare(s.image) } : { ...s, image: undefined }));
+	const images = imagesOf(steps);
 	const numbered = paragraphs.map((p, i) => `[${i + 1}] ${p}`).join("\n\n").slice(0, 12000);
 	const user = steps.length ? `${numbered}\n\nSteps the agent ran this turn:\n${stepsForPrompt(steps)}` : numbered;
-	const system = TAG_SYSTEM + (steps.length ? EVIDENCE_SYSTEM : "") + glossaryNote(opts.glossary);
-	const raw = await complete(system, user, opts.signal);
+	const system = TAG_SYSTEM + (steps.length ? EVIDENCE_SYSTEM : "") + (images.length ? IMAGE_SYSTEM : "") + glossaryNote(opts.glossary);
+	const raw = await complete(system, user, opts.signal, images.length ? images : undefined);
 	return parseTags(raw, paragraphs, steps);
 }
 

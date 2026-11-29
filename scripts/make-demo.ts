@@ -10,7 +10,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spansFor, toPlain } from "../src/core/actions.ts";
 import { highlightCard, tagCard } from "../src/adapters/pi/render.ts";
-import { render, svgFromLines, theme } from "./lib.ts";
+import { type Overlay, render, svgFromLines, theme } from "./lib.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "assets");
@@ -35,6 +35,7 @@ const badges = {
 interface Frame {
 	lines: string[];
 	dur: number;
+	images?: Overlay[];
 }
 const frames: Frame[] = [];
 
@@ -124,11 +125,34 @@ const evidence = render(
 	COLS,
 );
 
+// the same card, plus the screenshot with the model's box (a sample picture, see assets/image-evidence.png)
+const shotTag = render(
+	tagCard(
+		{
+			source: { ...src, snippet: "I changed the login form so a wrong password now shows a red message…" },
+			tags: [
+				{
+					kind: "result",
+					label: "Password error message",
+					why: "States the change: a wrong password now shows a red message under the field.",
+					preview: "I changed the login form so a wrong password now shows a red message…",
+					evidence: ["✎ src/Login.tsx"],
+				},
+			],
+		},
+		theme,
+	),
+	COLS,
+);
+const SHOT_ROWS = 11;
+const shotLabel = `   ${theme.fg("muted", "▣ Red password field and error text")} ${dim("(model's box)")}`;
+
 // ----- the script -----
 
 const C1 = "1 · Read several sessions at once";
 const C2 = "2 · Same idea, same color, in every request";
 const C3 = "3 · A tag that points at its evidence";
+const C4 = "4 · ...and draws a box on the screenshot";
 
 frames.push({ lines: screen(C1, [], badges.none, ""), dur: 1.4 });
 type(C1, [], badges.none, "/tag add");
@@ -150,6 +174,15 @@ type(C3, [], badges.one, "/tag", 1, 0.1);
 frames.push({ lines: screen(C3, [], badges.work("TAGGING"), ""), dur: 0.8 });
 frames.push({ lines: screen(C3, evidence, badges.one, ""), dur: 5.5 });
 
+type(C4, [], badges.one, "/tag", 1, 0.1);
+frames.push({ lines: screen(C4, [], badges.work("TAGGING"), ""), dur: 0.8 });
+{
+	const body = [...shotTag, shotLabel, ...Array(SHOT_ROWS).fill("")];
+	const lines = screen(C4, body, badges.one, "");
+	const start = lines.indexOf(shotLabel) + 1;
+	frames.push({ lines, dur: 6, images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 40 }] });
+}
+
 // ----- render -----
 
 const list: string[] = [];
@@ -158,7 +191,7 @@ frames.forEach((f, i) => {
 	while (lines.length < ROWS) lines.push("");
 	const svg = path.join(WORK, `f${String(i).padStart(4, "0")}.svg`);
 	const png = svg.replace(/svg$/, "png");
-	fs.writeFileSync(svg, svgFromLines(lines, { cols: COLS, title: "taki demo" }));
+	fs.writeFileSync(svg, svgFromLines(lines, { cols: COLS, title: "taki demo", images: f.images }));
 	execFileSync("rsvg-convert", ["-w", "1280", "-o", png, svg]);
 	list.push(`file '${png}'`, `duration ${f.dur}`);
 });

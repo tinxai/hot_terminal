@@ -105,3 +105,48 @@ check("evidence keeps real steps, drops invented ones", ev.tags[0]!.evidence?.le
 check("missing claim and defined terms parsed", ev.tags[0]!.missing === "lint was not run" && ev.terms[0] === "jwt");
 check("no steps => no evidence or missing", parseTags('{"tags":[{"p":1,"kind":"info","label":"x","why":"y","steps":[1],"missing":"z"}]}', ["a"], []).tags[0]!.missing === undefined);
 fs.rmSync(tmp, { recursive: true, force: true });
+
+// ---- v0.3: boxes on screenshots ----
+import { PNG } from "pngjs";
+import { annotateTags, drawBox } from "../src/core/annotate.ts";
+import { parseBox } from "../src/core/actions.ts";
+
+const px = new PNG({ width: 200, height: 100 });
+px.data.fill(255);
+const shot = { data: PNG.sync.write(px).toString("base64"), mime: "image/png" };
+const imgSteps = [{ kind: "other" as const, tool: "screenshot", summary: "screenshot", output: "", failed: false, image: { ...shot, width: 200, height: 100 } }, { kind: "run" as const, tool: "Bash", summary: "ls", output: "", failed: false }];
+// the model answers in pixels of the 200x100 picture; boxes are stored as 0-1000 fractions
+check("good box kept, pixels turned into fractions", parseBox({ step: 1, box: [50, 20, 150, 60], note: "button" }, imgSteps)?.rect.join() === "250,200,750,600");
+check("box on a step without a picture dropped", !parseBox({ step: 2, box: [50, 20, 150, 60] }, imgSteps));
+check("reversed box dropped", !parseBox({ step: 1, box: [150, 60, 50, 20] }, imgSteps));
+check("whole-picture box dropped", !parseBox({ step: 1, box: [0, 0, 200, 100] }, imgSteps));
+check("tiny box dropped", !parseBox({ step: 1, box: [10, 10, 11, 11] }, imgSteps));
+check("out-of-range numbers are clamped", parseBox({ step: 1, box: [-50, 20, 100, 400] }, imgSteps)?.rect.join() === "0,200,500,1000");
+const drawn = PNG.sync.read(drawBox(shot, [250, 250, 750, 750])!);
+const at = (x: number, y: number) => drawn.data[(y * drawn.width + x) * 4]!;
+check("outside the box is dimmed, inside stays", at(2, 2) < 200 && at(100, 50) === 255);
+check("border is red", PNG.sync.read(drawBox(shot, [250, 250, 750, 750])!).data[(Math.round(0.25 * 99) * 200 + 100) * 4 + 1]! < 100);
+const tdir = fs.mkdtempSync(path.join(os.tmpdir(), "taki-img-"));
+const tg = [{ kind: "conclusion" as const, label: "x", why: "y", preview: "z", boxes: [{ step: 1, rect: [250, 250, 750, 750] as [number, number, number, number], note: "button" }] }];
+annotateTags(tg, imgSteps, tdir);
+check("shot saved and boxes removed", tg[0]!.shots?.length === 1 && fs.existsSync(tg[0]!.shots![0]!.path) && !tg[0]!.boxes);
+// the model only receives pictures when vision is on
+let got = -1;
+const spy = async (_s: string, _u: string, _sig?: AbortSignal, im?: unknown[]) => ((got = im?.length ?? 0), '{"tags":[]}');
+await tagText(spy, "one\n\ntwo", { steps: imgSteps, vision: true });
+const withVision = got;
+await tagText(spy, "one\n\ntwo", { steps: imgSteps, vision: false });
+check("pictures sent only with vision", withVision === 1 && got === 0);
+let sentPrompt = "";
+await tagText(async (_s, u) => ((sentPrompt = u), '{"tags":[]}'), "one\n\ntwo", { steps: imgSteps, vision: true });
+check("prompt tells the model the picture size", /\[image #1, 200×100 px\]/.test(sentPrompt));
+// a Claude tool_result with an image block
+const cf = path.join(tdir, "c.jsonl");
+fs.writeFileSync(cf, [
+	JSON.stringify({ type: "user", message: { role: "user", content: "look" } }),
+	JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: "i1", name: "Read", input: { file_path: "/x/shot.png" } }] } }),
+	JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "i1", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: shot.data } }] }] } }),
+].join("\n"));
+const ist = readSteps({ agent: "claude", id: "c", path: cf, cwd: "/x", mtimeMs: 0 });
+check("image read from a Claude tool result", ist.length === 1 && ist[0]!.kind === "read" && ist[0]!.image?.data === shot.data);
+fs.rmSync(tdir, { recursive: true, force: true });

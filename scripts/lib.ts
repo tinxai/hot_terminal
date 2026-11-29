@@ -1,4 +1,6 @@
 /** Shared by make-assets.ts and make-demo.ts: ANSI -> SVG with a stand-in Pi theme. */
+import * as fs from "node:fs";
+
 // A stand-in for Pi's theme: same token names, 256-color values close to a dark theme.
 const FG: Record<string, number> = { accent: 75, warning: 214, success: 114, error: 203, muted: 250, dim: 244 };
 const BG: Record<string, number> = { toolPendingBg: 238, toolSuccessBg: 22, toolErrorBg: 52, selectedBg: 24 };
@@ -61,7 +63,14 @@ export const CW = 9.6;
 export const LH = 24;
 export const FONT = "Menlo, 'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace";
 
-export function svgFromLines(lines: string[], opts: { cols: number; title: string }): string {
+export interface Overlay {
+	file: string;
+	row: number; // first text row it covers
+	col: number;
+	widthCols: number;
+}
+
+export function svgFromLines(lines: string[], opts: { cols: number; title: string; images?: Overlay[] }): string {
 	const padX = 22;
 	const top = 54;
 	const w = Math.round(opts.cols * CW + padX * 2);
@@ -86,7 +95,12 @@ export function svgFromLines(lines: string[], opts: { cols: number; title: strin
 <rect width="${w}" height="34" rx="12" fill="#2a2d36"/><rect y="20" width="${w}" height="14" fill="#2a2d36"/>
 <circle cx="20" cy="17" r="6" fill="#ff5f56"/><circle cx="40" cy="17" r="6" fill="#ffbd2e"/><circle cx="60" cy="17" r="6" fill="#27c93f"/>
 <text x="${w / 2}" y="22" fill="#8b909c" text-anchor="middle" font-size="13">${esc(opts.title)}</text>
-${body}
+${body}${(opts.images ?? []).map((o) => {
+		const buf = fs.readFileSync(o.file);
+		const wPx = o.widthCols * CW;
+		const hPx = (wPx * 576) / 900; // the sample screenshot is 900x576
+		return `<image x="${(padX + o.col * CW).toFixed(1)}" y="${top + o.row * LH - 17}" width="${wPx.toFixed(1)}" height="${hPx.toFixed(1)}" href="data:image/png;base64,${buf.toString("base64")}"/>`;
+	}).join("")}
 </svg>
 `;
 }

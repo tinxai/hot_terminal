@@ -16,7 +16,7 @@
     "highlight",
     "tui"
   ],
-  "author": "Tin Nguyen (https://github.com/tinxai)",
+  "author": "Tin Nguyen (https://tinxai.github.io/)",
   "license": "MIT",
   "type": "module",
   "dependencies": {

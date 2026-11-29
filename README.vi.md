@@ -183,6 +183,7 @@ Bản đọc được bằng máy nằm ở [`CITATION.cff`](CITATION.cff).
 - Mario Zechner, *What I learned building an opinionated and minimal coding agent* (2025): <https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/>
 - Hook của Claude Code (đã cân nhắc cho phía Claude Code): <https://code.claude.com/docs/en/hooks>
 - Herdr, trình quản lý workspace terminal cho coding agent: <https://herdr.dev>
+- Highlighted chain of thought, trang dự án đứng sau ý tưởng tô cùng một màu cho các cụm cùng nghĩa: <https://highlightedchainofthought.github.io/>
 
 **Dự án liên quan**
 
@@ -192,7 +193,7 @@ Bản đọc được bằng máy nằm ở [`CITATION.cff`](CITATION.cff).
 
 **Tác giả**
 
-Tin Nguyen · GitHub [@tinxai](https://github.com/tinxai)
+Tin Nguyen · [tinxai.github.io](https://tinxai.github.io/) · GitHub [@tinxai](https://github.com/tinxai)
 
 **Giấy phép**
 

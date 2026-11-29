@@ -183,6 +183,7 @@ A machine-readable version is in [`CITATION.cff`](CITATION.cff).
 - Mario Zechner, *What I learned building an opinionated and minimal coding agent* (2025): <https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/>
 - Claude Code hooks (considered for the Claude Code side): <https://code.claude.com/docs/en/hooks>
 - Herdr, terminal workspace manager for coding agents: <https://herdr.dev>
+- Highlighted chain of thought, the project page behind the idea of coloring phrases that mean the same: <https://highlightedchainofthought.github.io/>
 
 **Related projects**
 
@@ -192,7 +193,7 @@ A machine-readable version is in [`CITATION.cff`](CITATION.cff).
 
 **Author**
 
-Tin Nguyen · GitHub [@tinxai](https://github.com/tinxai)
+Tin Nguyen · [tinxai.github.io](https://tinxai.github.io/) · GitHub [@tinxai](https://github.com/tinxai)
 
 **License**
 

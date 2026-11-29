@@ -121,6 +121,7 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 Not built yet, and not needed right now:
 
 - **Select text in a tmux pane (copy mode), then get a popup chat.** Today `/explain` works inside Pi: copy the text first, then run the command. Selecting text straight in tmux and opening a popup chat that knows the conversation is a possible next step. [tmux-llm](https://github.com/hynek-urban/tmux-llm) does a one-shot version (answer in a popup, no follow-up chat, no conversation context).
+- **Read several sessions at once.** Pick more than one session (for example the agents running in different panes) and summarize them together, to think across them. Today taki reads one remembered session. It would need a multi-select in the session picker and a size limit per session, since every session adds to what the model has to read.
 
 ## 4. Citation, references, author
 

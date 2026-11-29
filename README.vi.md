@@ -121,6 +121,7 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 Chưa làm, và hiện chưa cần:
 
 - **Chọn chữ trong pane tmux (copy mode) rồi hiện popup chat.** Hiện `/explain` chạy trong Pi: copy chữ trước rồi gõ lệnh. Chọn chữ thẳng trong tmux và mở popup chat biết ngữ cảnh cuộc trò chuyện là một hướng có thể làm tiếp. [tmux-llm](https://github.com/hynek-urban/tmux-llm) làm bản một lượt (trả lời trong popup, không hỏi tiếp, không có ngữ cảnh cuộc trò chuyện).
+- **Đọc nhiều phiên cùng lúc.** Chọn nhiều hơn một phiên (ví dụ các agent đang chạy ở những pane khác nhau) và tóm tắt chung để suy nghĩ xuyên suốt. Hiện taki chỉ đọc một phiên đã nhớ. Cần thêm chọn nhiều phiên trong bảng chọn và giới hạn dung lượng mỗi phiên, vì mỗi phiên thêm vào là thêm chữ cho model phải đọc.
 
 ## 4. Trích dẫn, tham khảo, tác giả
 

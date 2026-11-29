@@ -65,6 +65,10 @@ Choose a cheaper model for taki with `TAKI_MODEL="provider/id"`. Set `TAKI_DEBUG
 
 ## 3. Use cases
 
+<p align="center"><img src="assets/demo.gif" alt="taki demo" width="820"></p>
+
+<p align="center"><sub>30-second walk through: several sessions, colors that stay the same, tag with evidence. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
+
 ### A. Skim a long answer: tags
 
 Type `/tag` in Pi, choose a session, and press Enter. Leave the instruction empty to tag the latest answer.

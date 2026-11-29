@@ -47,12 +47,27 @@ function textOfOutput(x: unknown): string {
 }
 
 function summarize(tool: string, input: any): string {
-	if (typeof input === "string") return oneLine(input).slice(0, 110);
+	if (typeof input === "string") {
+		// Codex wraps shell commands in a small script: text(await tools.exec_command({cmd:"..."}))
+		const m = input.match(/\bcmd:\s*"((?:[^"\\]|\\.)*)"/);
+		let cmd = m?.[1];
+		try {
+			if (cmd) cmd = JSON.parse(`"${cmd}"`);
+		} catch {}
+		return oneLine(cmd ?? input).slice(0, 110);
+	}
 	const v = input?.command ?? input?.cmd ?? input?.file_path ?? input?.path ?? input?.pattern ?? input?.query ?? input?.url ?? "";
 	return oneLine(typeof v === "string" ? v : JSON.stringify(v)).slice(0, 110) || tool;
 }
 
 function tailOf(out: string): string {
+	// Codex returns {"output":"...","exit_code":0,...} as text
+	if (out.trimStart().startsWith("{")) {
+		try {
+			const o = JSON.parse(out.slice(out.indexOf("{")));
+			if (typeof o?.output === "string") out = o.output + (o.exit_code ? `\nexit code ${o.exit_code}` : "");
+		} catch {}
+	}
 	return out.length > 400 ? out.slice(-400) : out;
 }
 

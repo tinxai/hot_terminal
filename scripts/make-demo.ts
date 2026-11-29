@@ -1,0 +1,173 @@
+/**
+ * Builds assets/demo.mp4 and assets/demo.gif: a scripted walk through taki.
+ * Every card is drawn by the real renderers (src/adapters/pi/render.ts) with sample data, so the picture is what Pi shows,
+ * but the model calls are not live. Needs rsvg-convert and ffmpeg. Run: npx tsx scripts/make-demo.ts
+ */
+import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spansFor, toPlain } from "../src/core/actions.ts";
+import { highlightCard, tagCard } from "../src/adapters/pi/render.ts";
+import { render, svgFromLines, theme } from "./lib.ts";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "assets");
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "taki-demo-"));
+const COLS = 92;
+const ROWS = 25;
+
+const pill = (bg: number, fg: number, text: string) => `\x1b[48;5;${bg}m\x1b[38;5;${fg}m\x1b[1m ${text} \x1b[0m`;
+const head = pill(238, 75, "TAKI");
+const dim = (s: string) => `\x1b[38;5;244m${s}\x1b[0m`;
+const mute = (s: string) => `\x1b[38;5;250m${s}\x1b[0m`;
+const cap = (s: string) => `\x1b[1m\x1b[38;5;214m${s}\x1b[0m`;
+const rule = dim("─".repeat(COLS - 2));
+
+const badges = {
+	none: `${head} ${pill(238, 250, "○ NO SESSION")} ${dim("/tag <what to do> to pick one")}`,
+	three: `${head} ${pill(22, 114, "● LISTENING")} ${mute("3 sessions: my-app, api, docs")} ${dim("· ask once, all three answer")}`,
+	one: `${head} ${pill(22, 114, "● LISTENING")} ${mute("claude · my-app")} ${dim("· type to ask about it")}`,
+	work: (what: string) => `${head} ${pill(238, 214, `◌ ${what}`)} ${mute("claude · my-app")}`,
+};
+
+interface Frame {
+	lines: string[];
+	dur: number;
+}
+const frames: Frame[] = [];
+
+function screen(caption: string, body: string[], badge: string, input: string, cursor = true): string[] {
+	const room = ROWS - 5;
+	const shown = body.slice(-room);
+	const pad = Array(room - shown.length).fill("");
+	const typed = `${theme.fg("accent", "› ")}${input}${cursor ? "\x1b[7m \x1b[27m" : ""}`;
+	return [cap(` ${caption}`), ...pad, ...shown, badge, rule, typed, rule];
+}
+
+function type(caption: string, body: string[], badge: string, text: string, step = 2, dt = 0.07) {
+	for (let i = 0; i <= text.length; i += step) frames.push({ lines: screen(caption, body, badge, text.slice(0, i)), dur: dt });
+	frames.push({ lines: screen(caption, body, badge, text), dur: 0.5 });
+}
+
+// ----- sample content (same data as the README images) -----
+
+const picker = (ticked: boolean[], sel: number): string[] => {
+	const rows = [
+		["claude", "my-app", "2m ago", "The fix is in auth.ts; tests pass."],
+		["codex", "api", "9m ago", "Added the /orders route and a migration."],
+		["claude", "docs", "14m ago", "README now explains the install steps."],
+		["pi", "scratch", "3h ago", "Prompt caching reuses the unchanged start."],
+	];
+	const inner = COLS - 6;
+	const body = [
+		`\x1b[1m taki · add sessions \x1b[0m${dim(" ↑↓ move · Space tick · Enter add · Esc close")}`,
+		`${theme.fg("accent", "filter ›")}`,
+		"",
+		...rows.map((r, i) => {
+			const text = `${ticked[i] ? "[x]" : "[ ]"} ${i < 3 ? theme.fg("success", "●") : theme.fg("dim", "○")} ${r[0]!.padEnd(6)} ${r[1]!.padEnd(10)} ${r[2]!.padEnd(8)} ${r[3]}`;
+			return i === sel ? theme.bg("selectedBg", theme.bold(`▸ ${text}`)) : `  ${text}`;
+		}),
+	];
+	const box = (x: string) => `${theme.fg("accent", "│")} ${x}`;
+	return [theme.fg("accent", `┌${"─".repeat(inner)}┐`), ...body.map(box), theme.fg("accent", `└${"─".repeat(inner)}┘`)];
+};
+
+const summary = [
+	dim("── taki · 3 sessions: my-app, api, docs ──"),
+	`${theme.fg("accent", "›")} ${mute("summarize each in one line")}`,
+	"",
+	`**Session 1 (my-app):** fixed the login bug; tests pass.`.replace(/\*\*/g, "\x1b[1m").replace(":\x1b[1m", ":\x1b[22m") + "",
+	`\x1b[1mSession 2 (api):\x1b[22m added the /orders route and a migration; not deployed yet.`,
+	`\x1b[1mSession 3 (docs):\x1b[22m rewrote the install steps; links still unchecked.`,
+];
+
+const passage1 =
+	"Prompt caching saves money. The cache stores the static prefix of your prompt, so the model does not re-read it. Keep the prefix stable: system prompt first, user turn last. A cache miss is billed at the full input price.";
+const plain1 = toPlain(passage1);
+const g1 = [
+	{ label: "Cache", meaning: "the saved copy of the prompt start", terms: ["Prompt caching", "cache"], color: 0 },
+	{ label: "Prefix", meaning: "the unchanged beginning of the prompt", terms: ["static prefix", "prefix", "system prompt"], color: 1 },
+	{ label: "Cost", meaning: "what you pay for input tokens", terms: ["saves money", "full input price"], color: 2 },
+];
+const src = { agent: "claude" as const, cwd: "/work/my-app", id: "x", snippet: "" };
+const card1 = render(highlightCard({ instruction: "highlight the keywords in the latest answer", source: src, plain: plain1, groups: g1, spans: spansFor(plain1, g1) }, theme), COLS);
+
+const passage2 = "The cache is still warm, so the second call is fast. A longer prefix means a bigger cache. Latency drops while the price stays low.";
+const plain2 = toPlain(passage2);
+const g2 = [
+	{ label: "Cache", meaning: "same idea as before", terms: ["cache"], color: 0 },
+	{ label: "Prefix", meaning: "same idea as before", terms: ["prefix"], color: 1 },
+	{ label: "Latency", meaning: "new idea: how fast it answers", terms: ["fast", "Latency"], color: 3 },
+];
+const card2 = render(highlightCard({ instruction: "highlight the keywords again", source: src, plain: plain2, groups: g2, spans: spansFor(plain2, g2) }, theme), COLS);
+
+const evidence = render(
+	tagCard(
+		{
+			source: { ...src, snippet: "Fixed the login bug and all tests pass…" },
+			tags: [
+				{
+					kind: "conclusion",
+					label: "Fixed",
+					why: "The agent says the login bug is fixed and the tests pass.",
+					preview: "Fixed the login bug and all tests pass…",
+					evidence: ["✎ src/auth.ts", "$ npm test → Tests: 12 passed, 0 failed"],
+					missing: "that the linter was run",
+				},
+				{ kind: "problem", label: "Watch out", why: "Old sessions stay valid until they expire.", preview: "Existing tokens are not revoked…" },
+			],
+		},
+		theme,
+	),
+	COLS,
+);
+
+// ----- the script -----
+
+const C1 = "1 · Read several sessions at once";
+const C2 = "2 · Same idea, same color, in every request";
+const C3 = "3 · A tag that points at its evidence";
+
+frames.push({ lines: screen(C1, [], badges.none, ""), dur: 1.4 });
+type(C1, [], badges.none, "/tag add");
+const tick = [[false, false, false, false, 0], [true, false, false, false, 0], [true, false, false, false, 1], [true, true, false, false, 1], [true, true, false, false, 2], [true, true, true, false, 2]] as const;
+for (const t of tick) frames.push({ lines: [cap(` ${C1}`), ...Array(2).fill(""), ...picker([...t.slice(0, 4)] as boolean[], t[4]), ...Array(ROWS - 3 - 11).fill("")], dur: 0.8 });
+frames.push({ lines: screen(C1, [], badges.three, ""), dur: 1 });
+type(C1, [], badges.three, "summarize each in one line", 3, 0.06);
+frames.push({ lines: screen(C1, summary, badges.work("3 SESSIONS"), ""), dur: 0.8 });
+frames.push({ lines: screen(C1, summary, badges.three, ""), dur: 3.6 });
+
+type(C2, [], badges.one, "highlight the keywords in the latest answer", 4, 0.05);
+frames.push({ lines: screen(C2, [], badges.work("HIGHLIGHT"), ""), dur: 0.8 });
+frames.push({ lines: screen(C2, card1, badges.one, ""), dur: 3.2 });
+type(C2, card1, badges.one, "highlight the keywords again", 4, 0.05);
+frames.push({ lines: screen(C2, card1, badges.work("HIGHLIGHT"), ""), dur: 0.8 });
+frames.push({ lines: screen(C2, [...card1, ...card2], badges.one, ""), dur: 5 });
+
+type(C3, [], badges.one, "/tag", 1, 0.1);
+frames.push({ lines: screen(C3, [], badges.work("TAGGING"), ""), dur: 0.8 });
+frames.push({ lines: screen(C3, evidence, badges.one, ""), dur: 5.5 });
+
+// ----- render -----
+
+const list: string[] = [];
+frames.forEach((f, i) => {
+	const lines = f.lines.slice(0, ROWS);
+	while (lines.length < ROWS) lines.push("");
+	const svg = path.join(WORK, `f${String(i).padStart(4, "0")}.svg`);
+	const png = svg.replace(/svg$/, "png");
+	fs.writeFileSync(svg, svgFromLines(lines, { cols: COLS, title: "taki demo" }));
+	execFileSync("rsvg-convert", ["-w", "1280", "-o", png, svg]);
+	list.push(`file '${png}'`, `duration ${f.dur}`);
+});
+list.push(`file '${path.join(WORK, `f${String(frames.length - 1).padStart(4, "0")}.png`)}'`); // concat needs the last file repeated
+fs.writeFileSync(path.join(WORK, "list.txt"), list.join("\n"));
+const mp4 = path.join(OUT, "demo.mp4");
+const gif = path.join(OUT, "demo.gif");
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", path.join(WORK, "list.txt"), "-vf", "fps=20,scale=1280:-2,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-movflags", "+faststart", mp4]);
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp4, "-vf", "fps=10,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4", gif]);
+const kb = (f: string) => `${Math.round(fs.statSync(f).size / 1024)} KB`;
+console.log(`frames=${frames.length} seconds=${frames.reduce((a, f) => a + f.dur, 0).toFixed(1)} mp4=${kb(mp4)} gif=${kb(gif)}`);
+fs.rmSync(WORK, { recursive: true, force: true });

@@ -5,7 +5,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "tsx tests/core.test.ts",
-    "assets": "tsx scripts/make-assets.ts"
+    "assets": "tsx scripts/make-assets.ts",
+    "demo": "tsx scripts/make-demo.ts"
   },
   "keywords": [
     "pi-package",

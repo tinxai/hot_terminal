@@ -108,7 +108,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---- v0.3: boxes on screenshots ----
 import { PNG } from "pngjs";
-import { annotateTags, drawBox } from "../src/core/annotate.ts";
+import { annotateTags, drawBox, halfBlocks } from "../src/core/annotate.ts";
 import { parseBox } from "../src/core/actions.ts";
 
 const px = new PNG({ width: 200, height: 100 });
@@ -127,9 +127,13 @@ const at = (x: number, y: number) => drawn.data[(y * drawn.width + x) * 4]!;
 check("outside the box is dimmed, inside stays", at(2, 2) < 200 && at(100, 50) === 255);
 check("border is red", PNG.sync.read(drawBox(shot, [250, 250, 750, 750])!).data[(Math.round(0.25 * 99) * 200 + 100) * 4 + 1]! < 100);
 const tdir = fs.mkdtempSync(path.join(os.tmpdir(), "taki-img-"));
-const tg = [{ kind: "conclusion" as const, label: "x", why: "y", preview: "z", boxes: [{ step: 1, rect: [250, 250, 750, 750] as [number, number, number, number], note: "button" }] }];
+const tg = [{ kind: "conclusion" as const, label: "x", why: "y", preview: "z", boxes: [{ step: 1, rect: [400, 400, 600, 600] as [number, number, number, number], note: "button" }] }];
 annotateTags(tg, imgSteps, tdir);
-check("shot saved and boxes removed", tg[0]!.shots?.length === 1 && fs.existsSync(tg[0]!.shots![0]!.path) && !tg[0]!.boxes);
+check("shot and crop saved, boxes removed", tg[0]!.shots?.length === 1 && fs.existsSync(tg[0]!.shots![0]!.path) && fs.existsSync(tg[0]!.shots![0]!.crop!) && !tg[0]!.boxes);
+const rowsOf = (cols: number) => (fs.existsSync(tg[0]!.shots![0]!.crop!) ? 0 : cols);
+check("text rendering is never taller than 18 rows", (() => { const t = new PNG({ width: 60, height: 120 }); t.data.fill(200); return halfBlocks(PNG.sync.write(t), 72).length <= 18; })() && rowsOf(0) === 0);
+check("text rendering outlines the box in red", (() => { const t = new PNG({ width: 80, height: 40 }); t.data.fill(255); return halfBlocks(PNG.sync.write(t), 72, [250, 250, 750, 750]).some((l) => l.includes("38;5;196")); })());
+check("crop is smaller than the picture", PNG.sync.read(fs.readFileSync(tg[0]!.shots![0]!.crop!)).width < 200);
 // the model only receives pictures when vision is on
 let got = -1;
 const spy = async (_s: string, _u: string, _sig?: AbortSignal, im?: unknown[]) => ((got = im?.length ?? 0), '{"tags":[]}');

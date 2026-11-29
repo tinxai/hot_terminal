@@ -38,6 +38,10 @@ export interface Box {
 export interface Shot {
 	path: string;
 	note: string;
+	/** The part of the picture around the box, for terminals that can only draw it as text. */
+	crop?: string;
+	/** The box inside the crop, 0-1000. */
+	cropBox?: [number, number, number, number];
 }
 
 export interface Tag {

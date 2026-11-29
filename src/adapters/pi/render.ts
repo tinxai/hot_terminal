@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { Box, getCapabilities, Image, Markdown, Text } from "@earendil-works/pi-tui";
 import type { HlGroup, Span } from "../../core/actions.ts";
+import { halfBlocks } from "../../core/annotate.ts";
 import type { Kind, Source, Tag } from "../../core/types.ts";
 
 export interface CardData {
@@ -71,14 +72,33 @@ export function canShowImages(): boolean {
 	return !!getCapabilities().images && !process.env.HERDR_PANE_ID;
 }
 
+const blockCache = new Map<string, string[]>();
+function blocksFor(file: string, box?: [number, number, number, number]): string[] {
+	let lines = blockCache.get(file);
+	if (!lines) {
+		try {
+			lines = halfBlocks(fs.readFileSync(file), 72, box);
+		} catch {
+			lines = [];
+		}
+		blockCache.set(file, lines);
+	}
+	return lines;
+}
+
 /** The picture with the model's box on it, if the terminal can show images; otherwise a line with the file path. */
-function addShot(box: Box, t: any, file: string, note: string) {
+function addShot(box: Box, t: any, file: string, note: string, crop?: string, cropBox?: [number, number, number, number]) {
 	const label = `   ▣ ${note || "image"} ${t.fg("dim", "(model's box)")}`;
 	let b64: string | undefined;
 	try {
 		if (canShowImages()) b64 = fs.readFileSync(file).toString("base64");
 	} catch {}
-	if (!b64) return box.addChild(new Text(`${t.fg("muted", label)}\n${t.fg("dim", `     ${file}`)}`, 0, 0));
+	if (!b64) {
+		// no real images here: draw the picture with half-block characters, and keep the path for the full-size file
+		box.addChild(new Text(t.fg("muted", label), 0, 0));
+		for (const line of blocksFor(crop ?? file, cropBox)) box.addChild(new Text(`     ${line}`, 0, 0));
+		return box.addChild(new Text(t.fg("dim", `     ${file}`), 0, 0));
+	}
 	box.addChild(new Text(t.fg("muted", label), 0, 0));
 	box.addChild(new Image(b64, "image/png", { fallbackColor: (s: string) => t.fg("dim", s) }, { maxWidthCells: 60, maxHeightCells: 16 }));
 }
@@ -96,7 +116,7 @@ export function tagCard(data: CardData | undefined, theme: unknown): Box {
 		if (tag.why) box.addChild(new Text(t.fg("muted", `   ↳ ${tag.why}`), 0, 0));
 		for (const e of tag.evidence ?? []) box.addChild(new Text(t.fg("dim", `   → ${e}`), 0, 0));
 		if (tag.missing) box.addChild(new Text(t.fg("warning", `   ⚠ no step shows: ${tag.missing}`), 0, 0));
-		for (const shot of tag.shots ?? []) addShot(box, t, shot.path, shot.note);
+		for (const shot of tag.shots ?? []) addShot(box, t, shot.path, shot.note, shot.crop, shot.cropBox);
 	}
 	return box;
 }

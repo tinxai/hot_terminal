@@ -137,7 +137,7 @@ Nếu kết quả của một tool là ảnh (ảnh chụp màn hình agent đã
 
 - **Khung là phỏng đoán của model.** Code loại các khung bất khả thi (bị đảo ngược, quá nhỏ, phủ gần hết ảnh, nằm ở bước không có ảnh), nhưng không biết được khung có nằm đúng phần tử hay không. Vì vậy thẻ ghi "model's box".
 - **Cần model nhận được ảnh.** taki kiểm tra điều này từ danh sách model của Pi, nếu không thì không gửi ảnh (bạn vẫn có bằng chứng dạng chữ). Ảnh được thu nhỏ còn rộng 900 px và chỉ dùng 3 ảnh mới nhất của lượt gần nhất.
-- **Cần terminal hiển thị được ảnh.** Pi vẽ ảnh bằng giao thức Kitty hoặc iTerm2 (Kitty, Ghostty, WezTerm, iTerm2). **Trong Herdr ảnh không hiện** (đã test), nên ở đó taki in đường dẫn file. File PNG đã vẽ khung luôn được lưu ở `~/.taki/img/` để bạn tự mở. `TAKI_IMAGES=1` ép vẽ ảnh, `TAKI_IMAGES=0` ép dùng dòng đường dẫn.
+- **Ảnh thật cần terminal hỗ trợ.** Pi vẽ ảnh bằng giao thức Kitty hoặc iTerm2 (Kitty, Ghostty, WezTerm, iTerm2). **Trong Herdr ảnh không hiện** (đã test), nên ở đó taki vẽ một bản cắt phóng to quanh khung bằng ký tự nửa ô (`▀`, 2 điểm ảnh mỗi ô, 256 màu, tối đa 18 dòng). Cách này chạy trong mọi terminal và khá thô, nhưng viền đỏ vẫn thấy rõ. Ảnh PNG đầy đủ đã vẽ khung và bản cắt luôn được lưu ở `~/.taki/img/` để bạn tự mở. `TAKI_IMAGES=1` ép dùng ảnh thật, `TAKI_IMAGES=0` ép dùng cách vẽ bằng ký tự.
 - Việc vẽ dùng hai thư viện JS thuần nhỏ là `pngjs` và `jpeg-js`, được cài kèm gói.
 
 ### J. Nhờ Pi từ trong Claude Code

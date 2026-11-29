@@ -143,12 +143,50 @@ const hl = highlightCard(
 );
 fs.writeFileSync(path.join(OUT, "highlight.svg"), svgFromLines(render(hl, 92), { cols: 92, title: "taki · highlight" }));
 
+// ---------- 2b) colors that stay the same across requests ----------
+
+const passage2 = "The cache is still warm, so the second call is fast. A longer prefix means a bigger cache. Latency drops while the price stays low.";
+const plain2 = toPlain(passage2);
+// "Cache" and "Prefix" keep the colors they had in the first request (blue, orange); "Latency" is new and takes the next free color.
+const groups2 = [
+	{ label: "Cache", meaning: "same idea as before: the saved copy", terms: ["cache"], color: 0 },
+	{ label: "Prefix", meaning: "same idea as before: the unchanged start", terms: ["prefix"], color: 1 },
+	{ label: "Latency", meaning: "new idea: how fast it answers", terms: ["fast", "Latency"], color: 2 },
+];
+const hl2 = highlightCard(
+	{ instruction: "highlight the keywords again (second request in the same session)", source: { agent: "claude", cwd: "/work/my-app", id: "x", snippet: "" }, plain: plain2, groups: groups2, spans: spansFor(plain2, groups2) },
+	theme,
+);
+fs.writeFileSync(path.join(OUT, "colors.svg"), svgFromLines(render(hl2, 92), { cols: 92, title: "taki · same idea, same color, in the next request too" }));
+
+// ---------- 2c) evidence under a tag ----------
+
+const ev = tagCard(
+	{
+		source: { agent: "claude", cwd: "/work/my-app", snippet: "Fixed the login bug and all tests pass…" },
+		tags: [
+			{
+				kind: "conclusion",
+				label: "Fixed",
+				why: "The agent says the login bug is fixed and the tests pass.",
+				preview: "Fixed the login bug and all tests pass…",
+				evidence: ["✎ src/auth.ts", "$ npm test → Tests: 12 passed, 0 failed"],
+				missing: "that the linter was run",
+			},
+			{ kind: "info", label: "Side note", why: "Background only; no step needed.", preview: "The token is stored in a cookie…" },
+		],
+	},
+	theme,
+);
+fs.writeFileSync(path.join(OUT, "evidence.svg"), svgFromLines(render(ev, 92), { cols: 92, title: "taki · tag with evidence" }));
+
 // ---------- 3) status badge states (illustration: same pill style as the extension) ----------
 
 const pill = (bg: number, fg: number, text: string) => `\x1b[48;5;${bg}m\x1b[38;5;${fg}m\x1b[1m ${text} \x1b[0m`;
 const head = pill(238, 75, "TAKI");
 const states = [
-	`${head} ${pill(22, 114, "● LISTENING")} \x1b[38;5;250mclaude · my-app\x1b[0m \x1b[38;5;244m· type to ask about it · ! = normal Pi · /tag off\x1b[0m`,
+	`${head} ${pill(22, 114, "● LISTENING")} \x1b[38;5;250mclaude · my-app\x1b[0m \x1b[38;5;244m· type to ask about it · ! = normal Pi · /tag off · /tag add\x1b[0m`,
+	`${head} ${pill(22, 114, "● LISTENING")} \x1b[38;5;250m3 sessions: my-app, api, docs\x1b[0m \x1b[38;5;244m· ask once, all three answer · /tag drop · /tag solo\x1b[0m`,
 	`${head} ${pill(238, 214, "◌ HIGHLIGHT")} \x1b[38;5;250mclaude · my-app\x1b[0m`,
 	`${head} ${pill(238, 214, "◐ PAUSED")} \x1b[38;5;250mclaude · my-app\x1b[0m \x1b[38;5;244m· typing goes to Pi · /tag on to listen\x1b[0m`,
 	`${head} ${pill(238, 250, "○ NO SESSION")} \x1b[38;5;244m/tag <what to do> to pick one\x1b[0m`,

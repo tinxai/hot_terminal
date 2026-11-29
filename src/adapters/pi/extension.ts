@@ -7,6 +7,9 @@
  *                    While a session is remembered, plain text you type is sent to taki (listening); start with "!" to send it to Pi's own agent,
  *                    or "/tag off" / "/tag on" to pause / resume listening.
  *                    "/tag pick [...]" switches session. "/tag here ..." uses this Pi session. Alt+T opens the prompt box.
+ *                    Several sessions at once: "/tag add" ticks more sessions into the group (Space to tick), "/tag drop" removes one,
+ *                    "/tag solo" goes back to one, "/tag all <what to do>" asks the whole group (plain text does too while a group is set).
+ *                    Jargon memory: "/tag terms" lists what was already explained, "/tag know <term>" / "/tag forget <term|all>" edit it.
  *   /tags            toggle automatic tagging of this Pi session's answers; "/tags now" tags the last one
  *   /explain [text]  popup chat about a selection (copies from the clipboard when no text is given)
  * Inbox: other agents drop requests into ~/.taki/inbox (see bin/taki-send.mjs); this extension picks them up and shows the result here.
@@ -19,9 +22,11 @@ import * as path from "node:path";
 import type { UserMessage } from "@earendil-works/pi-ai";
 import { type ExtensionAPI, type ExtensionContext, getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import { CURSOR_MARKER, type Focusable, matchesKey, Text, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { EXPLAIN_SYSTEM, explainPrompt, highlightText, runFreeform, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
+import { EXPLAIN_SYSTEM, explainPrompt, highlightText, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
+import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
+import { readSteps } from "../../core/steps.ts";
 import { lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
-import type { Complete, Msg, Session, Source } from "../../core/types.ts";
+import type { Complete, Msg, Session, Source, Step } from "../../core/types.ts";
 import { type CardData, type HighlightCardData, highlightCard, tagCard, type TextCardData, textCard } from "./render.ts";
 
 function log(msg: string) {
@@ -39,16 +44,21 @@ const PI_FILE = path.join(os.homedir(), ".taki", "pi.json");
 
 interface State {
 	session?: Session;
+	/** More sessions read together with `session` ("/tag add"). */
+	extras: Session[];
 	listening: boolean;
 }
+
+const MAX_GROUP = 5;
 
 function loadState(): State {
 	try {
 		const o = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
 		const session = o?.session as Session | undefined;
-		return { session: session && fs.existsSync(session.path) ? session : undefined, listening: o?.listening !== false };
+		const extras = (Array.isArray(o?.extras) ? o.extras : []).filter((x: Session) => x?.path && fs.existsSync(x.path)) as Session[];
+		return { session: session && fs.existsSync(session.path) ? session : undefined, extras: session ? extras : [], listening: o?.listening !== false };
 	} catch {
-		return { listening: true };
+		return { extras: [], listening: true };
 	}
 }
 
@@ -105,6 +115,8 @@ interface Row {
 }
 interface Picked {
 	session: Session;
+	/** Set in multi mode: every ticked session. */
+	sessions?: Session[];
 	instruction: string;
 }
 
@@ -125,6 +137,7 @@ class Picker implements Focusable {
 	private chosen?: Session;
 	private text = "";
 	private cursor = 0;
+	private ticked = new Map<string, Session>();
 
 	/** askPrompt=false when the instruction already came from the command line. */
 	constructor(
@@ -135,6 +148,7 @@ class Picker implements Focusable {
 		private askPrompt: boolean,
 		private preset: string,
 		startAt?: Session,
+		private multi = false,
 	) {
 		if (startAt) {
 			this.chosen = startAt;
@@ -155,9 +169,15 @@ class Picker implements Focusable {
 		} else if (this.step === "session") {
 			if (matchesKey(data, "up")) this.sel = Math.max(0, this.sel - 1);
 			else if (matchesKey(data, "down")) this.sel = Math.min(Math.max(0, this.visibleRows().length - 1), this.sel + 1);
-			else if (matchesKey(data, "return")) {
+			else if (this.multi && data === " ") {
 				const row = this.visibleRows()[this.sel];
-				if (row) {
+				if (row) this.ticked.has(row.s.path) ? this.ticked.delete(row.s.path) : this.ticked.set(row.s.path, row.s);
+			} else if (matchesKey(data, "return")) {
+				const row = this.visibleRows()[this.sel];
+				if (this.multi) {
+					const all = this.ticked.size ? [...this.ticked.values()] : row ? [row.s] : [];
+					if (all.length) return this.done({ session: all[0]!, sessions: all, instruction: "" });
+				} else if (row) {
 					this.chosen = row.s;
 					if (!this.askPrompt) return this.done({ session: row.s, instruction: this.preset });
 					this.step = "prompt";
@@ -193,7 +213,10 @@ class Picker implements Focusable {
 		const inner = Math.max(20, width - 4);
 		const lines: string[] = [];
 		if (this.step === "session") {
-			lines.push(t.bold(" taki · pick a session ") + t.fg("dim", " ↑↓ move · type to filter · Enter select · Esc close"));
+			lines.push(
+				t.bold(this.multi ? " taki · add sessions " : " taki · pick a session ") +
+					t.fg("dim", this.multi ? " ↑↓ move · Space tick · Enter add · Esc close" : " ↑↓ move · type to filter · Enter select · Esc close"),
+			);
 			lines.push(`${t.fg("accent", "filter ›")} ${this.filter}${this.focused ? CURSOR_MARKER : ""}`);
 			lines.push("");
 			const rows = this.visibleRows();
@@ -201,7 +224,8 @@ class Picker implements Focusable {
 			const start = Math.max(0, Math.min(this.sel - 5, rows.length - 12));
 			rows.slice(start, start + 12).forEach((r, i) => {
 				const live = Date.now() - r.s.mtimeMs < 10 * 60000 ? t.fg("success", "●") : t.fg("dim", "○");
-				const text = `${live} ${r.s.agent.padEnd(6)} ${path.basename(r.s.cwd).slice(0, 18).padEnd(18)} ${age(r.s.mtimeMs).padEnd(8)} ${r.snippet}`;
+				const box = this.multi ? (this.ticked.has(r.s.path) ? "[x] " : "[ ] ") : "";
+				const text = `${box}${live} ${r.s.agent.padEnd(6)} ${path.basename(r.s.cwd).slice(0, 18).padEnd(18)} ${age(r.s.mtimeMs).padEnd(8)} ${r.snippet}`;
 				lines.push(start + i === this.sel ? t.bg("selectedBg", t.bold(`▸ ${text}`)) : `  ${text}`);
 			});
 		} else {
@@ -330,15 +354,23 @@ export default function (pi: ExtensionAPI) {
 	let draining: Promise<void> = Promise.resolve();
 	const initial = loadState();
 	let sticky: Session | undefined = initial.session;
+	let extras: Session[] = initial.extras;
 	let listening = initial.listening;
-	const persist = () => saveState({ session: sticky, listening });
+	const persist = () => saveState({ session: sticky, extras, listening });
+	const group = (): Session[] => (sticky ? [sticky, ...extras] : []);
+	const mem = loadMemory();
+	const learn = (terms: string[]) => {
+		if (terms.length) addTerms(mem, terms);
+		saveMemory(mem);
+	};
 
 	type Badge = { kind: "none" } | { kind: "ready" } | { kind: "working"; what: string } | { kind: "error"; msg: string };
 
 	/** A colored state badge above the editor: which session /tag is bound to and what it is doing. */
 	const setBadge = (ctx: ExtensionContext, b: Badge) => {
 		if (!ctx.hasUI) return;
-		const where = sticky ? `${sticky.agent} · ${path.basename(sticky.cwd)}` : "";
+		const g = group();
+		const where = g.length > 1 ? `${g.length} sessions: ${g.map((x) => path.basename(x.cwd)).join(", ")}`.slice(0, 70) : sticky ? `${sticky.agent} · ${path.basename(sticky.cwd)}` : "";
 		ctx.ui.setStatus("taki", undefined);
 		ctx.ui.setWidget("taki", (_tui, theme) => {
 			const t = theme as any;
@@ -348,7 +380,7 @@ export default function (pi: ExtensionAPI) {
 			if (b.kind === "working") line = `${head} ${pill("toolPendingBg", "warning", `◌ ${b.what.toUpperCase()}`)} ${t.fg("muted", where)}`;
 			else if (b.kind === "error") line = `${head} ${pill("toolErrorBg", "error", "✗ ERROR")} ${t.fg("muted", b.msg.slice(0, 80))}`;
 			else if (b.kind === "none" || !sticky) line = `${head} ${pill("toolPendingBg", "muted", "○ NO SESSION")} ${t.fg("dim", "/tag <what to do> to pick one")}`;
-			else if (listening) line = `${head} ${pill("toolSuccessBg", "success", "● LISTENING")} ${t.fg("muted", where)} ${t.fg("dim", "· type to ask about it · ! = normal Pi · /tag off · /tag pick")}`;
+			else if (listening) line = `${head} ${pill("toolSuccessBg", "success", "● LISTENING")} ${t.fg("muted", where)} ${t.fg("dim", "· type to ask about it · ! = normal Pi · /tag off · /tag pick · /tag add")}`;
 			else line = `${head} ${pill("toolPendingBg", "warning", "◐ PAUSED")} ${t.fg("muted", where)} ${t.fg("dim", "· typing goes to Pi · /tag on to listen · /tag <what to do>")}`;
 			return new Text(line, 1, 0);
 		});
@@ -380,10 +412,17 @@ export default function (pi: ExtensionAPI) {
 	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme));
 	pi.registerEntryRenderer<TextCardData>("taki-text", (entry, _opts, theme) => textCard(entry.data, theme, getMarkdownTheme()));
 
-	async function tagAndAppend(ctx: ExtensionContext, text: string, source?: Source) {
-		const tags = await withBusy(ctx, "tagging", () => tagText(completer(ctx), text));
-		log(`tagged ${tags.length} tags (text ${text.length} chars)`);
-		if (tags.length) pi.appendEntry<CardData>("taki-card", { tags, source });
+	async function tagAndAppend(ctx: ExtensionContext, text: string, source?: Source, session?: Session) {
+		let steps: Step[] = [];
+		try {
+			steps = session ? readSteps(session) : [];
+		} catch {}
+		const { tags, terms } = await withBusy(ctx, "tagging", () => tagText(completer(ctx), text, { steps, glossary: mem.glossary }));
+		log(`tagged ${tags.length} tags (text ${text.length} chars, ${steps.length} steps)`);
+		if (tags.length) {
+			learn(terms);
+			pi.appendEntry<CardData>("taki-card", { tags, source });
+		}
 		return tags.length;
 	}
 
@@ -433,26 +472,94 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	/** Run one request: tag the latest answer, or do what the instruction says with the recent chat. */
-	async function run(ctx: ExtensionContext, msgs: Msg[], instruction: string, source?: Source) {
+	async function run(ctx: ExtensionContext, msgs: Msg[], instruction: string, session?: Session) {
 		lastCtx = ctx;
+		const source = session ? sourceOf(session, msgs) : undefined;
 		const lastText = [...msgs].reverse().find((m) => m.role === "assistant")?.text;
 		if (!lastText) return ctx.ui.notify("No assistant message in that session", "error");
 		ctx.ui.notify(wantsTag(instruction) ? "Tagging…" : `${instruction.slice(0, 40)}…`, "info");
 		try {
 			if (wantsTag(instruction)) {
-				if (!(await tagAndAppend(ctx, lastText, source))) ctx.ui.notify("Nothing worth tagging (too short?)", "info");
+				if (!(await tagAndAppend(ctx, lastText, source, session))) ctx.ui.notify("Nothing worth tagging (too short?)", "info");
 			} else if (wantsHighlight(instruction)) {
-				const h = await withBusy(ctx, "highlight", () => highlightText(completer(ctx), lastText, instruction));
+				const h = await withBusy(ctx, "highlight", () => highlightText(completer(ctx), lastText, instruction, { memory: mem, sessionId: session?.id ?? "local" }));
+				saveMemory(mem);
 				if (h.groups.length) pi.appendEntry<HighlightCardData>("taki-highlight", { instruction, plain: h.plain, groups: h.groups, spans: h.spans, source });
 				else ctx.ui.notify("Nothing to highlight for that request", "info");
 			} else {
-				const text = await withBusy(ctx, instruction.slice(0, 24) || "working", () => runFreeform(completer(ctx), msgs, instruction));
-				if (text) pi.appendEntry<TextCardData>("taki-text", { action: instruction, text, source });
+				const ans = await withBusy(ctx, instruction.slice(0, 24) || "working", () => runFreeform(completer(ctx), msgs, instruction, { glossary: mem.glossary }));
+				if (ans.text) {
+					learn(ans.terms);
+					pi.appendEntry<TextCardData>("taki-text", { action: instruction, text: ans.text, source });
+				}
 				else ctx.ui.notify("Empty result", "error");
 			}
 		} catch (e: any) {
 			ctx.ui.notify(`Failed: ${e?.message ?? e}`, "error");
 		}
+	}
+
+	/** One request over every session in the group. */
+	async function runGroup(ctx: ExtensionContext, instruction: string) {
+		lastCtx = ctx;
+		const all = group().filter((x) => fs.existsSync(x.path));
+		const parts = all.map((x) => ({ s: x, label: `${x.agent} · ${path.basename(x.cwd)}`, msgs: readMessages(x) })).filter((p) => p.msgs.length);
+		if (!parts.length) return ctx.ui.notify("No messages in the selected sessions", "error");
+		ctx.ui.notify(`${parts.length} sessions: ${instruction.slice(0, 40) || "summarize"}…`, "info");
+		try {
+			const ans = await withBusy(ctx, `${parts.length} sessions`, () => runMulti(completer(ctx), parts, instruction, { glossary: mem.glossary }));
+			if (!ans.text) return ctx.ui.notify("Empty result", "error");
+			learn(ans.terms);
+			const label = `${parts.length} sessions: ${parts.map((p) => path.basename(p.s.cwd)).join(", ")}`;
+			pi.appendEntry<TextCardData>("taki-text", { action: instruction || "summarize", text: ans.text, source: { agent: parts[0]!.s.agent, cwd: parts[0]!.s.cwd, id: "", snippet: "", label } });
+		} catch (e: any) {
+			ctx.ui.notify(`Failed: ${e?.message ?? e}`, "error");
+		}
+	}
+
+	/** Plain text or "/tag all": the whole group when several sessions are set, otherwise the one session. */
+	async function ask(ctx: ExtensionContext, instruction: string) {
+		if (!sticky) return;
+		if (extras.length) return runGroup(ctx, instruction);
+		const msgs = readMessages(sticky);
+		return run(ctx, msgs, instruction, sticky);
+	}
+
+	const rowsFor = (list: Session[]): Row[] => list.map((x) => ({ s: x, snippet: oneLine(lastAssistant(x)?.text ?? "").slice(0, 80) }));
+
+	async function addFlow(ctx: ExtensionContext) {
+		const have = new Set(group().map((x) => x.path));
+		const rows = rowsFor(listSessions({ limit: 20 }).filter((x) => !have.has(x.path)));
+		if (!rows.length) return ctx.ui.notify("No other sessions found", "info");
+		const picked = await ctx.ui.custom<Picked | undefined>((tui, theme, _kb, done) => new Picker(tui, theme, done, rows, false, "", undefined, true), {
+			overlay: true,
+			overlayOptions: { width: "90%", maxHeight: "70%", anchor: "center" },
+		});
+		if (!picked) return;
+		for (const x of picked.sessions ?? [picked.session]) {
+			if (group().length >= MAX_GROUP) {
+				ctx.ui.notify(`At most ${MAX_GROUP} sessions at once`, "info");
+				break;
+			}
+			if (!sticky) sticky = x;
+			else extras.push(x);
+		}
+		persist();
+		showSticky(ctx);
+		ctx.ui.notify(`Reading ${group().length} session${group().length > 1 ? "s" : ""}. Ask anything, or /tag drop to remove one.`, "info");
+	}
+
+	async function dropFlow(ctx: ExtensionContext) {
+		if (!group().length) return ctx.ui.notify("No sessions set", "info");
+		const picked = await ctx.ui.custom<Picked | undefined>((tui, theme, _kb, done) => new Picker(tui, theme, done, rowsFor(group()), false, "", undefined, false), {
+			overlay: true,
+			overlayOptions: { width: "90%", maxHeight: "70%", anchor: "center" },
+		});
+		if (!picked) return;
+		if (sticky?.path === picked.session.path) sticky = extras.shift();
+		else extras = extras.filter((x) => x.path !== picked.session.path);
+		persist();
+		showSticky(ctx);
 	}
 
 	const sourceOf = (s: Session, msgs: Msg[]): Source => {
@@ -484,7 +591,7 @@ export default function (pi: ExtensionAPI) {
 			showSticky(ctx);
 		}
 		const msgs = readMessages(session);
-		await run(ctx, msgs, instruction, sourceOf(session, msgs));
+		await run(ctx, msgs, instruction, session);
 	}
 
 	pi.registerCommand("tag", {
@@ -500,6 +607,31 @@ export default function (pi: ExtensionAPI) {
 				persist();
 				showSticky(ctx);
 				return ctx.ui.notify(listening ? "taki is listening: plain text asks about the remembered session" : "taki paused: plain text goes to Pi", "info");
+			}
+			if (/^add$/i.test(instruction)) return addFlow(ctx);
+			if (/^drop$/i.test(instruction)) return dropFlow(ctx);
+			if (/^solo$/i.test(instruction)) {
+				extras = [];
+				persist();
+				showSticky(ctx);
+				return ctx.ui.notify("Back to one session", "info");
+			}
+			if (/^all\b/i.test(instruction)) {
+				if (!sticky) return ctx.ui.notify("No session yet: /tag add", "error");
+				return runGroup(ctx, instruction.replace(/^all\b\s*/i, ""));
+			}
+			if (/^terms$/i.test(instruction)) return ctx.ui.notify(mem.glossary.length ? `Already explained: ${mem.glossary.join(", ")}` : "No terms explained yet", "info");
+			const know = instruction.match(/^know\s+(.+)/i);
+			if (know) {
+				addTerms(mem, know[1]!.split(/[,|]/));
+				saveMemory(mem);
+				return ctx.ui.notify("Marked as known", "info");
+			}
+			const forget = instruction.match(/^forget\s+(.+)/i);
+			if (forget) {
+				const n = forgetTerm(mem, forget[1]!);
+				saveMemory(mem);
+				return ctx.ui.notify(n ? `Forgot ${n} term${n > 1 ? "s" : ""}: it will be explained again` : "That term was not in the list", "info");
 			}
 			const pick = /^(pick|switch)\b/i.test(instruction);
 			if (pick) instruction = instruction.replace(/^(pick|switch)\b\s*/i, "");
@@ -518,8 +650,7 @@ export default function (pi: ExtensionAPI) {
 			showSticky(ctx);
 			return { action: "continue" as const };
 		}
-		const msgs = readMessages(sticky);
-		void run(ctx, msgs, text, sourceOf(sticky, msgs));
+		void ask(ctx, text);
 		return { action: "handled" as const };
 	});
 
@@ -549,13 +680,14 @@ export default function (pi: ExtensionAPI) {
 						continue;
 					}
 					sticky = session;
+					extras = extras.filter((x) => x.path !== session.path);
 					persist();
 					showSticky(ctx);
 					const instruction = String(req.instruction ?? "").trim();
 					ctx.ui.notify(`taki ← ${session.agent}: ${instruction.slice(0, 60) || "tag"}`, "info");
 					log(`inbox request from ${session.agent}: ${instruction.slice(0, 80)}`);
 					const msgs = readMessages(session);
-					await run(ctx, msgs, instruction, sourceOf(session, msgs));
+					await run(ctx, msgs, instruction, session);
 				}
 			})
 			.catch((e) => log(`inbox error: ${e?.message ?? e}`));

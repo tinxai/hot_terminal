@@ -2,7 +2,9 @@
  * Actions: each is "build a prompt, call a model, parse the result".
  * Adding another action (rewrite, translate...) means adding an entry here; adapters stay thin.
  */
-import type { Complete, Kind, Msg, Tag } from "./types.ts";
+import { assignColors, conceptsOf, type Memory } from "./memory.ts";
+import { stepLine, stepsForPrompt } from "./steps.ts";
+import type { Complete, Kind, Msg, Step, Tag } from "./types.ts";
 
 export const KIND_LIST: Kind[] = ["steps", "result", "conclusion", "problem", "decision", "info"];
 
@@ -18,6 +20,20 @@ function preview(p: string): string {
 	return flat.length > 70 ? `${flat.slice(0, 67)}…` : flat;
 }
 
+/** Tells the model which jargon the reader has already seen explained. */
+export function glossaryNote(glossary: string[] | undefined): string {
+	if (!glossary?.length) return "";
+	return `\nTerms the reader already knows (use them freely, do not define them again): ${glossary.slice(-80).join(", ")}.`;
+}
+
+/** Splits a trailing "TERMS: a | b" line off a free-form answer. */
+export function splitTerms(raw: string): { text: string; terms: string[] } {
+	const m = raw.match(/\n?[ \t]*TERMS:[ \t]*([^\n]*)\s*$/);
+	if (!m) return { text: raw.trim(), terms: [] };
+	const terms = m[1]!.split("|").map((t) => t.trim()).filter(Boolean).slice(0, 5);
+	return { text: raw.slice(0, m.index).trim(), terms };
+}
+
 // ---------- tag ----------
 
 export const TAG_SYSTEM = `You label the paragraphs of an AI coding assistant's answer so a human can skim it.
@@ -26,39 +42,57 @@ Tag only paragraphs that carry the answer; skip headings, greetings, filler and 
 Prefer a specific kind over "info"; use "info" only for background that fits nothing else.
 Reply with JSON only:
 {"tags":[{"p":1,"kind":"steps|result|conclusion|problem|decision|info","label":"max 4 words","why":"one short sentence: what this paragraph is for and why it matters; define any jargon"}]}
+Add a top-level "defined":["term"] listing the jargon terms your "why" sentences explained (max 5, empty if none).
 Write label and why in the same language as the paragraph.
 kinds: steps = how-to or list of actions; result = a measured or observed outcome; conclusion = final answer or recommendation;
 problem = error, risk, caveat or unknown; decision = a choice the user must make; info = background.`;
 
-export function parseTags(raw: string, paragraphs: string[]): Tag[] {
+/** Appended to TAG_SYSTEM when the transcript has tool calls to point at. */
+export const EVIDENCE_SYSTEM = `
+The user message also lists the steps (tool calls) the agent ran, numbered like [1], [2].
+For a paragraph that claims something about the work (a fix, a passing test, a found cause, a changed file), add "steps":[numbers of the steps that directly back that claim]
+and, if part of the claim is not shown by any step, "missing":"short phrase of what is not shown". Use only the given numbers. Leave both out for paragraphs that make no such claim.`;
+
+export interface TagResult {
+	tags: Tag[];
+	terms: string[];
+}
+
+export function parseTags(raw: string, paragraphs: string[], steps: Step[] = []): TagResult {
 	const m = raw.match(/\{[\s\S]*\}/);
-	if (!m) return [];
+	if (!m) return { tags: [], terms: [] };
 	let obj: any;
 	try {
 		obj = JSON.parse(m[0]);
 	} catch {
-		return [];
+		return { tags: [], terms: [] };
 	}
 	const rows: { p: number; tag: Tag }[] = [];
 	for (const t of Array.isArray(obj?.tags) ? obj.tags : []) {
 		const p = Number(t?.p);
 		if (!Number.isInteger(p) || p < 1 || p > paragraphs.length) continue;
 		const kind: Kind = KIND_LIST.includes(t.kind) ? t.kind : "info";
-		rows.push({
-			p,
-			tag: { kind, label: String(t.label ?? "").slice(0, 40), why: String(t.why ?? "").slice(0, 300), preview: preview(paragraphs[p - 1]!) },
-		});
+		const tag: Tag = { kind, label: String(t.label ?? "").slice(0, 40), why: String(t.why ?? "").slice(0, 300), preview: preview(paragraphs[p - 1]!) };
+		// evidence lines come from the real steps; a number the model invented is dropped
+		const ids: number[] = [...new Set<number>((Array.isArray(t.steps) ? t.steps : []).map(Number))].filter((n) => Number.isInteger(n) && n >= 1 && n <= steps.length);
+		if (ids.length) tag.evidence = ids.slice(0, 3).map((n) => stepLine(steps[n - 1]!));
+		if (typeof t.missing === "string" && t.missing.trim() && steps.length) tag.missing = t.missing.trim().slice(0, 100);
+		rows.push({ p, tag });
 	}
-	return rows.sort((a, b) => a.p - b.p).map((r) => r.tag);
+	const terms = (Array.isArray(obj?.defined) ? obj.defined : []).map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5);
+	return { tags: rows.sort((a, b) => a.p - b.p).map((r) => r.tag), terms };
 }
 
-/** Tag a passage. Returns [] when it is too short to be worth tagging. */
-export async function tagText(complete: Complete, text: string, signal?: AbortSignal): Promise<Tag[]> {
+/** Tag a passage. No tags when it is too short to be worth tagging. */
+export async function tagText(complete: Complete, text: string, opts: { signal?: AbortSignal; steps?: Step[]; glossary?: string[] } = {}): Promise<TagResult> {
 	const paragraphs = splitParagraphs(text);
-	if (paragraphs.length < 2) return [];
-	const numbered = paragraphs.map((p, i) => `[${i + 1}] ${p}`).join("\n\n");
-	const raw = await complete(TAG_SYSTEM, numbered.slice(0, 12000), signal);
-	return parseTags(raw, paragraphs);
+	if (paragraphs.length < 2) return { tags: [], terms: [] };
+	const steps = opts.steps ?? [];
+	const numbered = paragraphs.map((p, i) => `[${i + 1}] ${p}`).join("\n\n").slice(0, 12000);
+	const user = steps.length ? `${numbered}\n\nSteps the agent ran this turn:\n${stepsForPrompt(steps)}` : numbered;
+	const system = TAG_SYSTEM + (steps.length ? EVIDENCE_SYSTEM : "") + glossaryNote(opts.glossary);
+	const raw = await complete(system, user, opts.signal);
+	return parseTags(raw, paragraphs, steps);
 }
 
 // ---------- explain ----------
@@ -82,7 +116,11 @@ Guidelines for common requests:
 - rewrite or make it more natural: remove stock AI phrasing (filler openers and closers, "delve", needless rule-of-three lists, hedging, overused bold, emoji and em dashes); keep meaning, facts, numbers, names, code and links exactly.
 - translate: keep markdown structure, code blocks, paths, commands and identifiers unchanged; leave technical terms people normally keep in English.
 - highlight or find hard words: reproduce the passage with the difficult terms in **bold**, then list each term with a one-line plain meaning.
-- summarize: at most three short sentences, conclusion first.`;
+- summarize: at most three short sentences, conclusion first.
+If your answer defines or explains jargon terms, end with one last line "TERMS: term1 | term2" naming them (max 5). Omit that line otherwise.`;
+
+export const MULTI_SYSTEM_NOTE = `
+The transcript has several sessions, each under a header like "=== Session 2: claude · my-app ===". Say which session each point comes from (use the session number or name). If the instruction is empty or just "summarize", give one short paragraph per session, then one line on how they relate.`;
 
 const ORDINAL = ["most recent", "2nd most recent", "3rd most recent"];
 
@@ -102,9 +140,29 @@ export function transcriptContext(msgs: Msg[], opts: { last?: number; perMessage
 	return out;
 }
 
-export async function runFreeform(complete: Complete, msgs: Msg[], instruction: string, signal?: AbortSignal): Promise<string> {
+export interface Answer {
+	text: string;
+	terms: string[];
+}
+
+export async function runFreeform(complete: Complete, msgs: Msg[], instruction: string, opts: { signal?: AbortSignal; glossary?: string[] } = {}): Promise<Answer> {
 	const user = `Transcript:\n"""\n${transcriptContext(msgs)}\n"""\n\nInstruction: ${instruction}`;
-	return (await complete(FREEFORM_SYSTEM, user, signal)).trim();
+	return splitTerms(await complete(FREEFORM_SYSTEM + glossaryNote(opts.glossary), user, opts.signal));
+}
+
+/** The same request over several sessions at once: each contributes its last few messages. */
+export async function runMulti(
+	complete: Complete,
+	parts: { label: string; msgs: Msg[] }[],
+	instruction: string,
+	opts: { signal?: AbortSignal; glossary?: string[] } = {},
+): Promise<Answer> {
+	const each = Math.floor(14000 / Math.max(1, parts.length));
+	const body = parts
+		.map((p, i) => `=== Session ${i + 1}: ${p.label} ===\n${transcriptContext(p.msgs, { last: 4, perMessage: Math.min(2500, each), total: each })}`)
+		.join("\n\n");
+	const user = `Transcript:\n"""\n${body}\n"""\n\nInstruction: ${instruction.trim() || "summarize"}`;
+	return splitTerms(await complete(FREEFORM_SYSTEM + MULTI_SYSTEM_NOTE + glossaryNote(opts.glossary), user, opts.signal));
 }
 
 /** Empty instruction, or one that starts with "tag", means: label the paragraphs of the latest answer. */
@@ -118,6 +176,8 @@ export interface HlGroup {
 	label: string;
 	meaning: string;
 	terms: string[];
+	/** Palette slot; stays the same for the same idea across requests in a session. */
+	color?: number;
 }
 export interface Span {
 	start: number;
@@ -168,7 +228,7 @@ export function spansFor(plain: string, groups: HlGroup[]): Span[] {
 	groups.forEach((g, gi) => {
 		for (const term of g.terms) {
 			const t = term.toLowerCase();
-			for (let i = lower.indexOf(t); i >= 0; i = lower.indexOf(t, i + t.length)) cands.push({ start: i, end: i + t.length, group: gi });
+			for (let i = lower.indexOf(t); i >= 0; i = lower.indexOf(t, i + t.length)) cands.push({ start: i, end: i + t.length, group: g.color ?? gi });
 		}
 	});
 	cands.sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
@@ -190,10 +250,20 @@ export interface Highlighted {
 	spans: Span[];
 }
 
-export async function highlightText(complete: Complete, text: string, instruction: string, signal?: AbortSignal): Promise<Highlighted> {
+export async function highlightText(
+	complete: Complete,
+	text: string,
+	instruction: string,
+	opts: { signal?: AbortSignal; memory?: Memory; sessionId?: string } = {},
+): Promise<Highlighted> {
 	const plain = toPlain(text);
-	const raw = await complete(HIGHLIGHT_SYSTEM, `Highlight: ${instruction}\n\nPassage:\n"""\n${plain.slice(0, 12000)}\n"""`, signal);
+	const known = opts.memory && opts.sessionId ? conceptsOf(opts.memory, opts.sessionId) : [];
+	const note = known.length
+		? `\nIdeas already highlighted earlier in this conversation (reader knows them by label and color). When a phrase expresses one of them, put it in a group with that exact label; never reuse a label for a different idea:\n${known.map((k) => `- ${k.label}: ${k.meaning}`).join("\n")}`
+		: "";
+	const raw = await complete(HIGHLIGHT_SYSTEM + note, `Highlight: ${instruction}\n\nPassage:\n"""\n${plain.slice(0, 12000)}\n"""`, opts.signal);
 	const groups = parseHighlight(raw, plain);
+	if (opts.memory && opts.sessionId) assignColors(opts.memory, opts.sessionId, groups);
 	return { plain, groups, spans: spansFor(plain, groups) };
 }
 

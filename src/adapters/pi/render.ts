@@ -60,7 +60,8 @@ export function paintedText(plain: string, spans: Span[]): string {
 
 // ---------- cards ----------
 
-const header = (t: any, title: string, src?: Source) => new Text(t.fg("dim", `── ${title}${src ? ` · ${src.agent} · ${path.basename(src.cwd)}` : ""} ──`), 0, 0);
+const header = (t: any, title: string, src?: Source) =>
+	new Text(t.fg("dim", `── ${title}${src ? ` · ${src.label ?? `${src.agent} · ${path.basename(src.cwd)}`}` : ""} ──`), 0, 0);
 
 export function tagCard(data: CardData | undefined, theme: unknown): Box {
 	const t = theme as any;
@@ -73,6 +74,8 @@ export function tagCard(data: CardData | undefined, theme: unknown): Box {
 		const pill = t.bg(k.bg, t.fg(k.fg, t.bold(` ${k.icon} ${(tag.label || tag.kind).toUpperCase()} `)));
 		box.addChild(new Text(`${pill} ${t.fg("dim", tag.preview)}`, 0, 0));
 		if (tag.why) box.addChild(new Text(t.fg("muted", `   ↳ ${tag.why}`), 0, 0));
+		for (const e of tag.evidence ?? []) box.addChild(new Text(t.fg("dim", `   → ${e}`), 0, 0));
+		if (tag.missing) box.addChild(new Text(t.fg("warning", `   ⚠ no step shows: ${tag.missing}`), 0, 0));
 	}
 	return box;
 }
@@ -83,7 +86,8 @@ export function highlightCard(d: HighlightCardData | undefined, theme: unknown):
 	box.addChild(header(t, "taki · highlight", d?.source));
 	box.addChild(new Text(`${t.fg("accent", "›")} ${t.fg("muted", d?.instruction ?? "")}`, 0, 0));
 	for (const [i, g] of (d?.groups ?? []).entries()) {
-		box.addChild(new Text(`${paint(i, ` ${NUM[i] ?? i + 1} ${g.label} `)} ${t.fg("muted", g.meaning)}`, 0, 0));
+		const c = g.color ?? i;
+		box.addChild(new Text(`${paint(c, ` ${NUM[c] ?? c + 1} ${g.label} `)} ${t.fg("muted", g.meaning)}`, 0, 0));
 	}
 	box.addChild(new Text("", 0, 0));
 	box.addChild(new Text(paintedText(d?.plain ?? "", d?.spans ?? []), 0, 0));

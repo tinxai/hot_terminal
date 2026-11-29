@@ -92,7 +92,38 @@ Once a session is chosen, just type:
 
 <p align="center"><img src="assets/states.svg" alt="Status badge" width="820"></p>
 
-### E. Ask Pi from inside Claude Code
+### E. Colors that stay the same
+
+Highlight again later in the same session and the same idea keeps its color. Here `Cache` is still blue and `Prefix` still orange, and the new idea `Latency` takes a free color. The circled number in the legend is the color's identity, so ② always means the same thing in that session. taki remembers the ideas per session in `~/.taki/memory.json` and tells the model their labels, so it reuses them instead of renaming.
+
+<p align="center"><img src="assets/colors.svg" alt="Same color across requests" width="820"></p>
+
+### F. Terms are explained once
+
+When taki explains a jargon word (in a tag, or in "explain this"), it remembers the word and does not define it again later. `/tag terms` lists them, `/tag know <term>` marks one as already known, and `/tag forget <term|all>` makes taki explain it again. The list is yours, not per session.
+
+### G. Several sessions at once
+
+Use this to summarize or compare agents running in different panes.
+
+| Command | Does |
+|---|---|
+| `/tag add` | open the session list; **Space** ticks several, **Enter** adds them to the group (at most 5) |
+| `/tag drop` | remove one session from the group |
+| `/tag solo` | go back to a single session |
+| `/tag all <what to do>` | ask the whole group; plain text does the same while a group is set |
+
+The status badge shows how many sessions are read. Each session contributes its last 4 messages, and the answer says which session each point comes from. With an empty instruction you get one short paragraph per session. In group mode taki does free-form requests only; tags and highlights stay on a single session.
+
+### H. A tag that points at its evidence
+
+When the agent says "fixed, tests pass", the card also shows the steps in the transcript that back it, and says so when nothing does:
+
+<p align="center"><img src="assets/evidence.svg" alt="Tag with evidence lines" width="820"></p>
+
+The step lines (`✎` edit, `$` command, `◧` read, `⌕` search) are built **by code** from the real tool calls and their output. The model only says which step numbers back which paragraph, and numbers it invents are dropped. The `⚠` line is the model's reading of what no step shows, so treat it as a hint, not a verdict. taki does **not** score risk or decide whether the agent did right; it only puts the evidence next to the claim so you can judge. It works for sessions of Claude Code, Codex and Pi chosen in the picker or sent through the skill (not for `/tag here`, and not for the automatic tags of Pi's own answers). It looks at the latest turn only, up to the last 40 tool calls.
+
+### I. Ask Pi from inside Claude Code
 
 Say *"use pi to highlight the keywords in the last answer"*. The skill drops a request into `~/.taki/inbox`; Pi picks it up and shows the result in its pane.
 
@@ -104,6 +135,8 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 | `/tag <what to do>` | run at once on the remembered session |
 | `/tag pick` | switch session |
 | `/tag here …` | use this Pi session instead |
+| `/tag add` · `/tag drop` · `/tag solo` · `/tag all …` | read several sessions at once (see G) |
+| `/tag terms` · `/tag know …` · `/tag forget …` | the list of jargon already explained (see F) |
 | `/tag on` · `/tag off` | listening: plain text goes to taki, or back to Pi (`!` at the start always goes to Pi) |
 | `/explain [text]` | popup chat about selected text (copy it first) |
 | `/tags` | toggle automatic tags on Pi's own answers; `/tags now` tags the last one |
@@ -112,7 +145,8 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 ### Good to know
 
 - Every action costs **one model call**. Pi's own answers are also tagged automatically; switch that off with `/tags`.
-- taki sees the **last 10 messages** of a session, each cut at 5000 characters.
+- taki sees the **last 10 messages** of a session, each cut at 5000 characters. With several sessions, **4 messages** each, and the total is capped, so every extra session means less detail per session.
+- What taki remembers (colors per session, explained terms) lives in `~/.taki/memory.json`. Delete the file to start fresh.
 - Choosing "my own" Claude Code session for the skill uses the most recently written session file. If you run several Claude Code sessions at the same moment, it can pick the wrong one.
 - Results are shown in Pi only. They are not sent back into your agent's context.
 
@@ -121,7 +155,7 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 Not built yet, and not needed right now:
 
 - **Select text in a tmux pane (copy mode), then get a popup chat.** Today `/explain` works inside Pi: copy the text first, then run the command. Selecting text straight in tmux and opening a popup chat that knows the conversation is a possible next step. [tmux-llm](https://github.com/hynek-urban/tmux-llm) does a one-shot version (answer in a popup, no follow-up chat, no conversation context).
-- **Read several sessions at once.** Pick more than one session (for example the agents running in different panes) and summarize them together, to think across them. Today taki reads one remembered session. It would need a multi-select in the session picker and a size limit per session, since every session adds to what the model has to read.
+
 
 ## 4. Citation, references, author
 
@@ -132,7 +166,7 @@ Not built yet, and not needed right now:
   author  = {Nguyen, Tin},
   title   = {taki: tag, highlight and explain your coding agent's chat},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/tinxai/taki}
 }
 ```
@@ -149,7 +183,8 @@ A machine-readable version is in [`CITATION.cff`](CITATION.cff).
 **Related projects**
 
 - [tmux-llm](https://github.com/hynek-urban/tmux-llm): select text in tmux and get an LLM answer in a popup.
-- [Watcher](https://watcher.apolloresearch.ai/blog/monitor-coding-agents.html) (Apollo Research): a model that monitors a coding agent's session transcript.
+- [Watcher](https://watcher.apolloresearch.ai/blog/monitor-coding-agents/) (Apollo Research): scores each tool call of Claude Code or Codex for risk and can block it. It is about safety; taki is about making the chat readable.
+- [auditable](https://github.com/yzhao062/auditable): a Python library of auditing methods that check an agent's configuration and detect failed runs or the faulty step. It is research tooling that reads traces as data; taki shows the evidence next to a claim for a human reader and does not judge it.
 
 **Author**
 

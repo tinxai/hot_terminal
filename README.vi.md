@@ -92,7 +92,38 @@ Khi đã chọn phiên, chỉ cần gõ:
 
 <p align="center"><img src="assets/states.svg" alt="Huy hiệu trạng thái" width="820"></p>
 
-### E. Nhờ Pi từ trong Claude Code
+### E. Màu giữ nguyên
+
+Highlight lại sau đó trong cùng một phiên thì cùng một ý vẫn giữ màu cũ. Ở đây `Cache` vẫn xanh dương, `Prefix` vẫn cam, còn ý mới `Latency` lấy một màu còn trống. Số trong vòng tròn ở chú giải chính là "danh tính" của màu, nên ② trong phiên đó luôn là cùng một ý. taki nhớ các ý theo từng phiên trong `~/.taki/memory.json` và báo nhãn của chúng cho model để model dùng lại thay vì đặt tên khác.
+
+<p align="center"><img src="assets/colors.svg" alt="Màu giữ nguyên qua các lần hỏi" width="820"></p>
+
+### F. Thuật ngữ chỉ giải thích một lần
+
+Khi taki giải thích một từ chuyên môn (trong tag hoặc khi "giải thích đoạn này"), nó nhớ từ đó và không định nghĩa lại về sau. `/tag terms` liệt kê các từ, `/tag know <từ>` đánh dấu là đã biết, `/tag forget <từ|all>` để taki giải thích lại. Danh sách này là của bạn, không theo từng phiên.
+
+### G. Nhiều phiên cùng lúc
+
+Dùng khi muốn tóm tắt hoặc so sánh các agent đang chạy ở những pane khác nhau.
+
+| Lệnh | Tác dụng |
+|---|---|
+| `/tag add` | mở danh sách phiên; **Space** để tick nhiều phiên, **Enter** thêm vào nhóm (tối đa 5) |
+| `/tag drop` | bỏ một phiên khỏi nhóm |
+| `/tag solo` | quay lại một phiên |
+| `/tag all <yêu cầu>` | hỏi cả nhóm; chữ gõ thường cũng làm như vậy khi đã có nhóm |
+
+Huy hiệu trạng thái cho biết đang đọc bao nhiêu phiên. Mỗi phiên đóng góp 4 tin nhắn cuối, và câu trả lời nói rõ mỗi ý đến từ phiên nào. Yêu cầu trống thì ra một đoạn ngắn cho mỗi phiên. Ở chế độ nhóm, taki chỉ làm yêu cầu tự do; tag và highlight vẫn chỉ chạy trên một phiên.
+
+### H. Tag dẫn về bằng chứng
+
+Khi agent nói "đã sửa, test pass", thẻ hiện thêm các bước trong transcript làm chứng cho nó, và báo khi không có bước nào:
+
+<p align="center"><img src="assets/evidence.svg" alt="Tag kèm dòng bằng chứng" width="820"></p>
+
+Các dòng bước (`✎` sửa file, `$` chạy lệnh, `◧` đọc, `⌕` tìm) do **code** dựng từ tool call và output thật. Model chỉ nói số bước nào ứng với đoạn nào, và số nó bịa ra thì bị loại. Dòng `⚠` là cách model đọc phần mà không bước nào cho thấy, nên coi là gợi ý chứ không phải kết luận. taki **không** chấm điểm rủi ro hay phán xét agent làm đúng hay sai; nó chỉ đặt bằng chứng cạnh nhận định để bạn tự đánh giá. Hoạt động với phiên Claude Code, Codex và Pi chọn trong bảng chọn hoặc gửi qua skill (không có với `/tag here` và với tag tự động cho câu trả lời của chính Pi). Chỉ nhìn lượt gần nhất, tối đa 40 tool call cuối.
+
+### I. Nhờ Pi từ trong Claude Code
 
 Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*. Skill thả một yêu cầu vào `~/.taki/inbox`, Pi nhặt lên và hiện kết quả ở pane của nó.
 
@@ -104,6 +135,8 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 | `/tag <yêu cầu>` | chạy ngay trên phiên đã nhớ |
 | `/tag pick` | đổi phiên |
 | `/tag here …` | dùng phiên Pi hiện tại |
+| `/tag add` · `/tag drop` · `/tag solo` · `/tag all …` | đọc nhiều phiên cùng lúc (xem G) |
+| `/tag terms` · `/tag know …` · `/tag forget …` | danh sách thuật ngữ đã giải thích (xem F) |
 | `/tag on` · `/tag off` | chế độ nghe: chữ gõ thường đi vào taki, hoặc quay lại Pi (bắt đầu bằng `!` luôn đi vào Pi) |
 | `/explain [chữ]` | popup chat về đoạn đã chọn (copy trước) |
 | `/tags` | bật/tắt tag tự động cho câu trả lời của chính Pi; `/tags now` tag câu cuối |
@@ -112,8 +145,9 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 ### Cần biết
 
 - Mỗi hành động tốn **một lượt gọi model**. Câu trả lời của chính Pi cũng được tag tự động; tắt bằng `/tags`.
-- taki nhìn thấy **10 tin nhắn cuối** của một phiên, mỗi tin cắt ở 5000 ký tự.
-- Khi skill chọn "phiên Claude Code của chính mình", nó lấy file phiên được ghi gần nhất. Nếu m chạy nhiều phiên Claude Code cùng lúc thì có thể chọn nhầm.
+- taki nhìn thấy **10 tin nhắn cuối** của một phiên, mỗi tin cắt ở 5000 ký tự. Với nhiều phiên thì mỗi phiên **4 tin nhắn** và tổng được giới hạn, nên thêm phiên nghĩa là mỗi phiên bớt chi tiết.
+- Những gì taki nhớ (màu theo phiên, thuật ngữ đã giải thích) nằm trong `~/.taki/memory.json`. Xoá file để bắt đầu lại.
+- Khi skill chọn "phiên Claude Code của chính mình", nó lấy file phiên được ghi gần nhất. Nếu bạn chạy nhiều phiên Claude Code cùng lúc thì có thể chọn nhầm.
 - Kết quả chỉ hiện trong Pi, không được đưa ngược vào ngữ cảnh của agent.
 
 ## Việc có thể làm tiếp
@@ -121,7 +155,7 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 Chưa làm, và hiện chưa cần:
 
 - **Chọn chữ trong pane tmux (copy mode) rồi hiện popup chat.** Hiện `/explain` chạy trong Pi: copy chữ trước rồi gõ lệnh. Chọn chữ thẳng trong tmux và mở popup chat biết ngữ cảnh cuộc trò chuyện là một hướng có thể làm tiếp. [tmux-llm](https://github.com/hynek-urban/tmux-llm) làm bản một lượt (trả lời trong popup, không hỏi tiếp, không có ngữ cảnh cuộc trò chuyện).
-- **Đọc nhiều phiên cùng lúc.** Chọn nhiều hơn một phiên (ví dụ các agent đang chạy ở những pane khác nhau) và tóm tắt chung để suy nghĩ xuyên suốt. Hiện taki chỉ đọc một phiên đã nhớ. Cần thêm chọn nhiều phiên trong bảng chọn và giới hạn dung lượng mỗi phiên, vì mỗi phiên thêm vào là thêm chữ cho model phải đọc.
+
 
 ## 4. Trích dẫn, tham khảo, tác giả
 
@@ -132,7 +166,7 @@ Chưa làm, và hiện chưa cần:
   author  = {Nguyen, Tin},
   title   = {taki: tag, highlight and explain your coding agent's chat},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/tinxai/taki}
 }
 ```
@@ -149,7 +183,8 @@ Bản đọc được bằng máy nằm ở [`CITATION.cff`](CITATION.cff).
 **Dự án liên quan**
 
 - [tmux-llm](https://github.com/hynek-urban/tmux-llm): chọn chữ trong tmux và nhận câu trả lời của LLM trong popup.
-- [Watcher](https://watcher.apolloresearch.ai/blog/monitor-coding-agents.html) (Apollo Research): một model theo dõi transcript phiên của coding agent.
+- [Watcher](https://watcher.apolloresearch.ai/blog/monitor-coding-agents/) (Apollo Research): chấm điểm rủi ro từng tool call của Claude Code hoặc Codex và có thể chặn. Hướng của nó là an toàn; taki hướng tới làm cho đoạn chat dễ đọc.
+- [auditable](https://github.com/yzhao062/auditable): thư viện Python gồm các phương pháp kiểm tra cấu hình agent, phát hiện run thất bại và bước sai. Đây là công cụ nghiên cứu đọc trace như dữ liệu; taki đặt bằng chứng cạnh nhận định cho người đọc và không phán xét.
 
 **Tác giả**
 

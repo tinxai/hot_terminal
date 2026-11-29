@@ -24,6 +24,19 @@ export interface Tag {
 	why: string;
 	/** Start of the tagged paragraph, so a reader can find it on screen. */
 	preview: string;
+	/** What the agent actually ran that backs this paragraph (derived by code from the transcript). */
+	evidence?: string[];
+	/** Something the paragraph claims that no step in the transcript shows. */
+	missing?: string;
+}
+
+/** One tool call of the agent, with a short form of its output. */
+export interface Step {
+	kind: "run" | "edit" | "read" | "search" | "other";
+	tool: string;
+	summary: string;
+	output: string;
+	failed: boolean;
 }
 
 /** Any model call: the adapter decides which model and how it is authenticated. */
@@ -35,4 +48,6 @@ export interface Source {
 	cwd: string;
 	id: string;
 	snippet: string;
+	/** Shown instead of "agent · folder", e.g. when several sessions were read at once. */
+	label?: string;
 }

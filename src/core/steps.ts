@@ -79,13 +79,18 @@ function summarize(tool: string, input: any): string {
 }
 
 function tailOf(out: string): string {
-	// Codex returns {"output":"...","exit_code":0,...} as text
-	if (out.trimStart().startsWith("{")) {
-		try {
-			const o = JSON.parse(out.slice(out.indexOf("{")));
-			if (typeof o?.output === "string") out = o.output + (o.exit_code ? `\nexit code ${o.exit_code}` : "");
-		} catch {}
-	}
+	// Codex wraps the real output as a JSON line: {"chunk_id":..., "output":"...", "exit_code":0}
+	out = out
+		.split("\n")
+		.map((line) => {
+			if (!line.startsWith("{")) return line;
+			try {
+				const o = JSON.parse(line);
+				if (typeof o?.output === "string") return o.output + (o.exit_code ? `\nexit code ${o.exit_code}` : "");
+			} catch {}
+			return line;
+		})
+		.join("\n");
 	return out.length > 400 ? out.slice(-400) : out;
 }
 

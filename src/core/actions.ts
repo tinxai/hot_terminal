@@ -57,9 +57,11 @@ and, if part of the claim is not shown by any step, "missing":"short phrase of w
 /** Appended as well when steps carry pictures the model can see. */
 export const IMAGE_SYSTEM = `
 Some steps end with [image #k, W×H px]; those pictures are attached in that order.
-When a paragraph's claim is backed by what a picture shows, add "boxes":[{"step":N,"box":[x1,y1,x2,y2],"note":"what is visible there, max 8 words"}] to that paragraph.
-The box is in pixels of that picture, with (0,0) at its top-left corner, so x is below W and y is below H. Draw it tightly around the part that backs the claim.
-If you cannot point to a specific region, leave "boxes" out. At most 2 boxes per picture.`;
+Whenever a paragraph's "steps" include a step that has a picture, look at that picture and add "boxes" to the paragraph:
+[{"step":N,"box":[x1,y1,x2,y2],"note":"what is visible there, max 8 words"}]
+The box goes around the part of the picture that shows what the paragraph claims (the object, button, text or message it talks about).
+It is in pixels of that picture, with (0,0) at its top-left corner, so x is below W and y is below H. Keep it tight.
+Leave "boxes" out only if nothing in the picture relates to the paragraph. At most 2 boxes per picture.`;
 
 /** A box is kept only if it is a real, reasonably sized region of a step that has a picture. */
 export function parseBox(b: any, steps: Step[]): Box | undefined {

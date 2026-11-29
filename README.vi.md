@@ -116,6 +116,12 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 - Khi skill chọn "phiên Claude Code của chính mình", nó lấy file phiên được ghi gần nhất. Nếu m chạy nhiều phiên Claude Code cùng lúc thì có thể chọn nhầm.
 - Kết quả chỉ hiện trong Pi, không được đưa ngược vào ngữ cảnh của agent.
 
+## Việc có thể làm tiếp
+
+Chưa làm, và hiện chưa cần:
+
+- **Chọn chữ trong pane tmux (copy mode) rồi hiện popup chat.** Hiện `/explain` chạy trong Pi: copy chữ trước rồi gõ lệnh. Chọn chữ thẳng trong tmux và mở popup chat biết ngữ cảnh cuộc trò chuyện là một hướng có thể làm tiếp. [tmux-llm](https://github.com/hynek-urban/tmux-llm) làm bản một lượt (trả lời trong popup, không hỏi tiếp, không có ngữ cảnh cuộc trò chuyện).
+
 ## 4. Trích dẫn, tham khảo, tác giả
 
 **Trích dẫn**

@@ -116,6 +116,12 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 - Choosing "my own" Claude Code session for the skill uses the most recently written session file. If you run several Claude Code sessions at the same moment, it can pick the wrong one.
 - Results are shown in Pi only. They are not sent back into your agent's context.
 
+## What to do next
+
+Not built yet, and not needed right now:
+
+- **Select text in a tmux pane (copy mode), then get a popup chat.** Today `/explain` works inside Pi: copy the text first, then run the command. Selecting text straight in tmux and opening a popup chat that knows the conversation is a possible next step. [tmux-llm](https://github.com/hynek-urban/tmux-llm) does a one-shot version (answer in a popup, no follow-up chat, no conversation context).
+
 ## 4. Citation, references, author
 
 **Cite**

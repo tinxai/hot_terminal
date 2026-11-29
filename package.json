@@ -1,0 +1,45 @@
+{
+  "name": "taki",
+  "version": "0.1.0",
+  "description": "Tag, highlight and explain your coding agent's chat. Reads Claude Code, Codex and Pi sessions; shows the result in a Pi pane.",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "tsx tests/core.test.ts",
+    "assets": "tsx scripts/make-assets.ts"
+  },
+  "keywords": [
+    "pi-package",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "highlight",
+    "tui"
+  ],
+  "author": "Tin Nguyen (https://github.com/tinxai)",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "^1.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "pi": {
+    "extensions": [
+      "./src/adapters/pi/extension.ts"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinxai/taki.git"
+  },
+  "homepage": "https://github.com/tinxai/taki",
+  "bugs": {
+    "url": "https://github.com/tinxai/taki/issues"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

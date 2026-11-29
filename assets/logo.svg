@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="150" viewBox="0 0 520 150" role="img" aria-label="taki">
+  <title>taki</title>
+  <!-- icon: three lines of text, parts of them highlighted in the colors taki uses -->
+  <rect x="10" y="10" width="130" height="130" rx="26" fill="#1b1d23"/>
+  <rect x="30" y="36" width="90" height="12" rx="6" fill="#4a4f5c"/>
+  <rect x="30" y="36" width="44" height="12" rx="6" fill="#1f78c8"/>
+  <rect x="30" y="69" width="90" height="12" rx="6" fill="#4a4f5c"/>
+  <rect x="58" y="69" width="50" height="12" rx="6" fill="#d97706"/>
+  <rect x="30" y="102" width="90" height="12" rx="6" fill="#4a4f5c"/>
+  <rect x="30" y="102" width="30" height="12" rx="6" fill="#16a34a"/>
+  <rect x="84" y="102" width="36" height="12" rx="6" fill="#1f78c8"/>
+  <!-- wordmark -->
+  <text x="170" y="92" font-family="'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif" font-size="78" font-weight="700" fill="#8b949e" letter-spacing="-1">taki</text>
+  <text x="172" y="124" font-family="'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif" font-size="17" fill="#8b949e" opacity="0.85">tag · highlight · explain your agent's chat</text>
+</svg>

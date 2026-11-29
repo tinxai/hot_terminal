@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use taki, please cite it as below."
+title: "taki: tag, highlight and explain your coding agent's chat"
+type: software
+authors:
+  - family-names: Nguyen
+    given-names: Tin
+    alias: tinxai
+repository-code: "https://github.com/tinxai/taki"
+license: MIT
+version: 0.1.0
+date-released: "2026-11-29"
+keywords:
+  - coding agents
+  - terminal user interface
+  - readability

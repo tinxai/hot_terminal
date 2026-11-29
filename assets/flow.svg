@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" font-family="'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8b949e"/></marker></defs>
+  <rect width="900" height="300" rx="14" fill="#1b1d23"/>
+  <!-- left: the agent you work in -->
+  <rect x="30" y="70" width="230" height="150" rx="12" fill="#262a33" stroke="#3a3f4b"/>
+  <text x="145" y="100" text-anchor="middle" font-size="16" font-weight="700" fill="#e6edf3">Your agent</text>
+  <text x="145" y="124" text-anchor="middle" font-size="13" fill="#9aa4b2">Claude Code · Codex</text>
+  <rect x="50" y="146" width="190" height="52" rx="8" fill="#1b1d23" stroke="#3a3f4b"/>
+  <text x="145" y="168" text-anchor="middle" font-size="12.5" fill="#9aa4b2">"use pi to highlight the</text>
+  <text x="145" y="185" text-anchor="middle" font-size="12.5" fill="#9aa4b2">keywords in the last answer"</text>
+  <!-- middle: inbox -->
+  <rect x="330" y="105" width="170" height="80" rx="12" fill="#262a33" stroke="#3a3f4b"/>
+  <text x="415" y="138" text-anchor="middle" font-size="15" font-weight="700" fill="#e6edf3">~/.taki/inbox</text>
+  <text x="415" y="160" text-anchor="middle" font-size="12.5" fill="#9aa4b2">one small file per request</text>
+  <!-- right: Pi -->
+  <rect x="570" y="40" width="300" height="210" rx="12" fill="#262a33" stroke="#1f78c8" stroke-width="2"/>
+  <text x="720" y="70" text-anchor="middle" font-size="16" font-weight="700" fill="#e6edf3">Pi pane running taki</text>
+  <rect x="590" y="88" width="260" height="26" rx="6" fill="#1b1d23"/>
+  <rect x="598" y="95" width="82" height="12" rx="6" fill="#1f78c8"/><rect x="686" y="95" width="56" height="12" rx="6" fill="#d97706"/><rect x="748" y="95" width="46" height="12" rx="6" fill="#16a34a"/>
+  <text x="720" y="140" text-anchor="middle" font-size="13" fill="#9aa4b2">1. reads the transcript of your chat</text>
+  <text x="720" y="162" text-anchor="middle" font-size="13" fill="#9aa4b2">2. asks a model for tags / groups</text>
+  <text x="720" y="184" text-anchor="middle" font-size="13" fill="#9aa4b2">3. paints the colors in the card</text>
+  <rect x="610" y="204" width="220" height="30" rx="6" fill="#16331f"/>
+  <text x="720" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#6fdc8c">you read the result here</text>
+  <!-- arrows -->
+  <path d="M262 146 L326 146" stroke="#8b949e" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="294" y="136" text-anchor="middle" font-size="11.5" fill="#8b949e">skill</text>
+  <path d="M502 146 L566 146" stroke="#8b949e" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="534" y="136" text-anchor="middle" font-size="11.5" fill="#8b949e">picked up</text>
+  <path d="M145 224 C145 272 720 272 720 254" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="5 5" fill="none" marker-end="url(#a)"/>
+  <text x="430" y="290" text-anchor="middle" font-size="12" fill="#8b949e">Pi reads your agent's session file (JSONL on disk), read-only</text>
+</svg>

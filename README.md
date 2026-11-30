@@ -146,13 +146,13 @@ The step lines (`✎` edit, `$` command, `◧` read, `⌕` search) are built **b
 
 If a tool result is a picture (a screenshot the agent took, an image it read) or you pasted an image to the agent, taki sends it to the model together with the answer and asks where in the picture each point can be seen. Code draws those boxes on **one picture, many boxes**, and **each box has the color and number of the tag or highlight group it belongs to**. So the relation reads at a glance: ① in the text is ① on the picture.
 
-<p align="center"><img src="assets/image-evidence.png" alt="One screenshot with two boxes, blue 1 around the password field and error, orange 2 around the Forgot password link" width="560"></p>
+<p align="center"><img src="assets/demo-boxes-tag.png" alt="One screenshot with two boxes, blue 1 around the password field and error, orange 2 around the Forgot password link" width="820"></p>
 
 Above: a tag card with two tags, ① and ②. Each tag's claim is boxed in its color on the same screenshot (a sample login page; the boxes are what the model returned in a real run in Pi).
 
 The same works for highlight. Phrases of one idea share a color in the text (as in section B), and where that idea shows up in the picture gets a box of that color:
 
-<p align="center"><img src="assets/image-highlight.png" alt="Screenshot with a blue 1 box and a green 3 box, matching the highlight groups" width="560"></p>
+<p align="center"><img src="assets/demo-boxes-highlight.png" alt="Screenshot with a blue 1 box and a green 3 box, matching the highlight groups" width="820"></p>
 
 Here the groups "Password error" (blue) and "Forgot password" (green) are boxed in their colors; the group "Tests pass" has no box because nothing in the picture shows it, which is expected.
 

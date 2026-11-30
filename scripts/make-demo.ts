@@ -16,7 +16,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "assets");
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "taki-demo-"));
 const COLS = 92;
-const ROWS = 25;
+const ROWS = 30;
 
 const pill = (bg: number, fg: number, text: string) => `\x1b[48;5;${bg}m\x1b[38;5;${fg}m\x1b[1m ${text} \x1b[0m`;
 const head = pill(238, 75, "TAKI");
@@ -36,6 +36,8 @@ interface Frame {
 	lines: string[];
 	dur: number;
 	images?: Overlay[];
+	/** Also save this frame as a still in assets/ (used by the README). */
+	still?: string;
 }
 const frames: Frame[] = [];
 
@@ -159,7 +161,7 @@ const g3 = [
 ];
 const hlShot = render(highlightCard({ instruction: "highlight the keywords", source: src, plain: plain3, groups: g3, spans: spansFor(plain3, g3) }, theme), COLS);
 const hlLegend = legend([[0, "Red password field and invalid-password message"], [2, "Forgot password link below the button"]]);
-const SHOT_ROWS = 10;
+const SHOT_ROWS = 14;
 
 // ----- the script -----
 
@@ -195,7 +197,7 @@ frames.push({ lines: screen(C4, [], badges.work("TAGGING"), ""), dur: 0.8 });
 	const body = [...shotTags, ...shotLegend, ...Array(SHOT_ROWS).fill("")];
 	const lines = screen(C4, body, badges.one, "");
 	const start = lines.indexOf(shotLegend[1]!) + 1;
-	frames.push({ lines, dur: 7, images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 36 }] });
+	frames.push({ lines, dur: 7, still: "demo-boxes-tag.png", images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 52 }] });
 }
 type(C4, [], badges.one, "highlight the keywords", 3, 0.06);
 frames.push({ lines: screen(C4, [], badges.work("HIGHLIGHT"), ""), dur: 0.8 });
@@ -203,7 +205,7 @@ frames.push({ lines: screen(C4, [], badges.work("HIGHLIGHT"), ""), dur: 0.8 });
 	const body = [...hlShot, ...hlLegend, ...Array(SHOT_ROWS).fill("")];
 	const lines = screen(C4, body, badges.one, "");
 	const start = lines.indexOf(hlLegend[1]!) + 1;
-	frames.push({ lines, dur: 7, images: [{ file: path.join(OUT, "image-highlight.png"), row: start, col: 5, widthCols: 36 }] });
+	frames.push({ lines, dur: 7, still: "demo-boxes-highlight.png", images: [{ file: path.join(OUT, "image-highlight.png"), row: start, col: 5, widthCols: 52 }] });
 }
 
 // install card: instructions only, no invented output
@@ -237,6 +239,7 @@ frames.forEach((f, i) => {
 	const png = svg.replace(/svg$/, "png");
 	fs.writeFileSync(svg, svgFromLines(lines, { cols: COLS, title: "taki demo", images: f.images }));
 	execFileSync("rsvg-convert", ["-w", "1280", "-o", png, svg]);
+	if (f.still) fs.copyFileSync(png, path.join(OUT, f.still));
 	list.push(`file '${png}'`, `duration ${f.dur}`);
 });
 list.push(`file '${path.join(WORK, `f${String(frames.length - 1).padStart(4, "0")}.png`)}'`); // concat needs the last file repeated

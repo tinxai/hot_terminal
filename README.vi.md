@@ -146,13 +146,13 @@ Các dòng bước (`✎` sửa file, `$` chạy lệnh, `◧` đọc, `⌕` tì
 
 Nếu kết quả của một tool là ảnh (ảnh chụp màn hình agent đã chụp, ảnh nó đã đọc), hoặc bạn đã dán ảnh cho agent, taki gửi ảnh đó cho model cùng với câu trả lời và hỏi từng ý nằm ở đâu trong ảnh. Code vẽ các khung đó lên **một ảnh, nhiều khung**, và **mỗi khung mang màu và số của tag hoặc nhóm highlight mà nó thuộc về**. Nhờ vậy quan hệ nhìn là thấy: ① trong chữ chính là ① trên ảnh.
 
-<p align="center"><img src="assets/image-evidence.png" alt="Một ảnh chụp với hai khung, số 1 xanh dương quanh ô mật khẩu và dòng lỗi, số 2 cam quanh link Forgot password" width="560"></p>
+<p align="center"><img src="assets/demo-boxes-tag.png" alt="Một ảnh chụp với hai khung, số 1 xanh dương quanh ô mật khẩu và dòng lỗi, số 2 cam quanh link Forgot password" width="820"></p>
 
 Ở trên: thẻ tag có hai tag ① và ②. Nhận định của mỗi tag được khoanh bằng màu của nó trên cùng một ảnh chụp (một trang đăng nhập mẫu; các khung là kết quả model trả về trong một lần chạy thật ở Pi).
 
 Highlight cũng vậy. Các cụm của một ý dùng chung màu trong chữ (như mục B), và chỗ ý đó xuất hiện trong ảnh được khoanh bằng khung màu đó:
 
-<p align="center"><img src="assets/image-highlight.png" alt="Ảnh chụp có khung số 1 xanh dương và số 3 xanh lá, khớp với các nhóm highlight" width="560"></p>
+<p align="center"><img src="assets/demo-boxes-highlight.png" alt="Ảnh chụp có khung số 1 xanh dương và số 3 xanh lá, khớp với các nhóm highlight" width="820"></p>
 
 Ở đây nhóm "Password error" (xanh dương) và "Forgot password" (xanh lá) được khoanh bằng màu của chúng; nhóm "Tests pass" không có khung vì trong ảnh không có gì cho thấy ý đó, điều này là bình thường.
 

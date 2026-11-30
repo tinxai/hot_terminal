@@ -171,6 +171,65 @@ const C3 = "3 · A tag that points at its evidence";
 const C4 = "4 · Boxes on the screenshot, same color as the tag or the highlighted text";
 const C5 = "5 · Install the screenshot feature";
 
+// ----- story: the answer in Claude Code is hard to follow, so the reader opens Pi next to it -----
+
+const ccPill = pill(166, 232, "CLAUDE CODE");
+const ccBadge = `${ccPill} ${mute("my-app")} ${dim("· pane 1")}`;
+const wrap = (text: string, width: number): string[] => {
+	const out: string[] = [];
+	let line = "";
+	for (const w of text.split(" ")) {
+		if ((line + " " + w).trim().length > width) {
+			out.push(line);
+			line = w;
+		} else line = (line + " " + w).trim();
+	}
+	return line ? [...out, line] : out;
+};
+const orange = (s: string) => `\x1b[38;5;208m${s}\x1b[0m`;
+const ccAnswer = [
+	`${orange("●")} ${mute("Read(src/client.ts)")}`,
+	"",
+	...wrap(passage1, COLS - 8).map((l, i) => (i === 0 ? `${orange("●")} ${l}` : `  ${l}`)),
+	"",
+	...wrap("The prefix must stay byte-identical or the TTL resets, so put volatile fields after the breakpoint.", COLS - 8).map((l, i) => (i === 0 ? `${orange("●")} ${l}` : `  ${l}`)),
+];
+const ccScreen = (caption: string, body: string[], input: string, cursor = true): string[] => {
+	const room = ROWS - 5;
+	const shown = body.slice(-room);
+	const pad = Array(room - shown.length).fill("");
+	const typed = `${orange("> ")}${input}${cursor ? "\x1b[7m \x1b[27m" : ""}`;
+	return [cap(` ${caption}`), ...pad, ...shown, ccBadge, rule, typed, rule];
+};
+const CS1 = "Claude Code gives a long answer full of jargon…";
+const CS2 = "…and it is hard to follow. Open Pi in the next pane.";
+const CS3 = "Pi + taki read that answer. Tag each paragraph by what it is:";
+const tagStory = render(
+	tagCard(
+		{
+			source: { ...src, snippet: "Prompt caching saves money. The cache stores the static prefix…" },
+			tags: [
+				{ kind: "conclusion", label: "Why it matters", why: "Caching saves money because the model does not re-read the start of your prompt.", preview: "Prompt caching saves money. The cache stores the static prefix…" },
+				{ kind: "steps", label: "What to do", why: "Keep the start of the prompt the same every time: instructions first, the user's message last.", preview: "Keep the prefix stable: system prompt first, user turn last." },
+				{ kind: "problem", label: "Watch out", why: "If the start changes, the saved copy is not used and you pay the full price ('cache miss').", preview: "A cache miss is billed at the full input price." },
+			],
+		},
+		theme,
+	),
+	COLS,
+);
+frames.push({ lines: ccScreen(CS1, ccAnswer.slice(0, 2), ""), dur: 1.2 });
+frames.push({ lines: ccScreen(CS1, ccAnswer, ""), dur: 3.5 });
+{
+	const q = "wait, what is a prefix? what is a cache miss?";
+	for (let i = 0; i <= q.length; i += 3) frames.push({ lines: ccScreen(CS2, ccAnswer, q.slice(0, i)), dur: 0.06 });
+	frames.push({ lines: ccScreen(CS2, ccAnswer, q, false), dur: 2.2 });
+}
+frames.push({ lines: screen(CS3, [], badges.one, ""), dur: 1.4 });
+type(CS3, [], badges.one, "/tag", 1, 0.1);
+frames.push({ lines: screen(CS3, [], badges.work("TAGGING"), ""), dur: 0.8 });
+frames.push({ lines: screen(CS3, tagStory, badges.one, ""), dur: 6 });
+
 frames.push({ lines: screen(C1, [], badges.none, ""), dur: 1.4 });
 type(C1, [], badges.none, "/tag add");
 const tick = [[false, false, false, false, 0], [true, false, false, false, 0], [true, false, false, false, 1], [true, true, false, false, 1], [true, true, false, false, 2], [true, true, true, false, 2]] as const;

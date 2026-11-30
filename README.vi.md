@@ -82,7 +82,7 @@ Chọn model rẻ hơn cho taki bằng `TAKI_MODEL="provider/id"`. Đặt `TAKI_
 
 <p align="center"><img src="assets/demo.gif" alt="Demo taki" width="820"></p>
 
-<p align="center"><sub>Clip một phút: nhiều phiên, màu giữ nguyên, tag kèm bằng chứng, khung trên ảnh chụp cùng màu, cách cài. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>Clip 75 giây: một câu trả lời khó đọc của Claude Code, rồi mở Pi dùng taki để tag; nhiều phiên, màu giữ nguyên, tag kèm bằng chứng, khung trên ảnh chụp cùng màu, cách cài. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
 
 ### A. Lướt nhanh câu trả lời dài: tag
 

@@ -82,7 +82,7 @@ Choose a cheaper model for taki with `TAKI_MODEL="provider/id"`. Set `TAKI_DEBUG
 
 <p align="center"><img src="assets/demo.gif" alt="taki demo" width="820"></p>
 
-<p align="center"><sub>one-minute walk through: several sessions, colors that stay the same, tag with evidence, boxes on a screenshot in the same colors, how to install it. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>a 75-second walk through: a hard-to-read Claude Code answer, then Pi with taki tagging it; several sessions, colors that stay the same, tag with evidence, boxes on a screenshot in the same colors, how to install it. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
 
 ### A. Skim a long answer: tags
 

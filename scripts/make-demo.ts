@@ -144,8 +144,27 @@ const shotTag = render(
 	),
 	COLS,
 );
+const shotTag2 = render(
+	tagCard(
+		{
+			source: { ...src, snippet: "I did not touch the Forgot password link…" },
+			tags: [
+				{
+					kind: "info",
+					label: "Link unchanged",
+					why: "States the Forgot password link was not modified.",
+					preview: "I did not touch the Forgot password link; it still works as before.",
+					evidence: ["✎ src/Login.tsx"],
+				},
+			],
+		},
+		theme,
+	),
+	COLS,
+);
 const SHOT_ROWS = 11;
 const shotLabel = `   ${theme.fg("muted", "▣ Red password field and error text")} ${dim("(model's box)")}`;
+const shotLabel2 = `   ${theme.fg("muted", "▣ Forgot password link")} ${dim("(model's box)")}`;
 
 // ----- the script -----
 
@@ -153,6 +172,7 @@ const C1 = "1 · Read several sessions at once";
 const C2 = "2 · Same idea, same color, in every request";
 const C3 = "3 · A tag that points at its evidence";
 const C4 = "4 · ...and draws a box on the screenshot";
+const C5 = "5 · Install the screenshot feature";
 
 frames.push({ lines: screen(C1, [], badges.none, ""), dur: 1.4 });
 type(C1, [], badges.none, "/tag add");
@@ -180,8 +200,36 @@ frames.push({ lines: screen(C4, [], badges.work("TAGGING"), ""), dur: 0.8 });
 	const body = [...shotTag, shotLabel, ...Array(SHOT_ROWS).fill("")];
 	const lines = screen(C4, body, badges.one, "");
 	const start = lines.indexOf(shotLabel) + 1;
-	frames.push({ lines, dur: 6, images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 40 }] });
+	frames.push({ lines, dur: 5, images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 40 }] });
 }
+type(C4, [], badges.one, "/tag", 1, 0.1);
+{
+	const body = [...shotTag2, shotLabel2, ...Array(SHOT_ROWS).fill("")];
+	const lines = screen(C4, body, badges.one, "");
+	const start = lines.indexOf(shotLabel2) + 1;
+	frames.push({ lines, dur: 4.5, images: [{ file: path.join(OUT, "image-evidence-2.png"), row: start, col: 5, widthCols: 40 }] });
+}
+
+// install card: instructions only, no invented output
+const bold = (s: string) => `\x1b[1m${s}\x1b[22m`;
+const install = [
+	bold("  Already have taki? Update and reload:"),
+	"",
+	`    ${theme.fg("accent", "$")} cd taki && git pull && npm install`,
+	`    ${theme.fg("accent", "pi")}  /reload`,
+	"",
+	bold("  Then try it:"),
+	"",
+	`    ${theme.fg("accent", "pi")}  /tag        ${dim("on a session whose answer follows a screenshot")}`,
+	"",
+	bold("  Needs:"),
+	`    ${theme.fg("muted", "· a model in Pi that accepts images")}`,
+	`    ${theme.fg("muted", "· Herdr, Kitty, Ghostty, WezTerm or iTerm2 for the real picture")}`,
+	`    ${theme.fg("muted", "  (anywhere else taki draws a text version)")}`,
+	"",
+	dim("  github.com/tinxai/taki"),
+];
+frames.push({ lines: [cap(` ${C5}`), "", ...install], dur: 8 });
 
 // ----- render -----
 

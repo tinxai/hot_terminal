@@ -105,6 +105,11 @@ export function readSteps(session: Session): Step[] {
 		steps.push(st);
 		byId.set(id, st);
 	};
+	// a picture the user sent along with their message counts as a step the agent could look at
+	const userImage = (content: unknown) => {
+		const image = imageOf(content);
+		if (image) steps.push({ kind: "other", tool: "user-image", summary: "image you sent", output: "", failed: false, image });
+	};
 	const finish = (id: string, out: string, failed: boolean, image?: ImageData) => {
 		const st = byId.get(id);
 		if (!st) return;
@@ -121,6 +126,7 @@ export function readSteps(session: Session): Step[] {
 				byId.clear();
 			}
 			if (!Array.isArray(c)) continue;
+			if (o.type === "user") userImage(c);
 			for (const b of c) {
 				if (b?.type === "tool_use") add(b.id, String(b.name), b.input);
 				else if (b?.type === "tool_result") finish(b.tool_use_id, textOfOutput(b.content), !!b.is_error, imageOf(b.content));
@@ -134,6 +140,7 @@ export function readSteps(session: Session): Step[] {
 					steps = [];
 					byId.clear();
 				}
+				userImage(p.content);
 			} else if (p.type === "function_call") {
 				let args: any = p.arguments;
 				try {
@@ -148,6 +155,7 @@ export function readSteps(session: Session): Step[] {
 			if (m.role === "user") {
 				steps = [];
 				byId.clear();
+				userImage(m.content);
 			} else if (m.role === "assistant" && Array.isArray(m.content)) {
 				for (const b of m.content) if (b?.type === "toolCall") add(b.id, String(b.name), b.arguments);
 			} else if (m.role === "toolResult") finish(m.toolCallId, textOfOutput(m.content), !!m.isError, imageOf(m.content));
@@ -164,6 +172,7 @@ const ICON: Record<Step["kind"], string> = { run: "$", edit: "✎", read: "◧",
 
 /** One line for the card: what ran and the last line of what it printed. Built by code, never by the model. */
 export function stepLine(s: Step): string {
+	if (s.tool === "user-image") return "▣ image you sent";
 	const last = s.output.split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? "";
 	const res = s.kind === "run" && last ? ` → ${last.slice(0, 60)}` : "";
 	return `${ICON[s.kind]} ${s.summary.slice(0, 70)}${res}${s.failed ? "  (failed)" : ""}`;

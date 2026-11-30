@@ -65,11 +65,10 @@ export function paintedText(plain: string, spans: Span[]): string {
 const header = (t: any, title: string, src?: Source) =>
 	new Text(t.fg("dim", `── ${title}${src ? ` · ${src.label ?? `${src.agent} · ${path.basename(src.cwd)}`}` : ""} ──`), 0, 0);
 
-/** Pi detects Kitty/iTerm2 support, but a multiplexer in between may swallow the picture (Herdr does, tested). TAKI_IMAGES=1|0 overrides. */
+/** Real images when Pi detects Kitty/iTerm2 support (Herdr, Kitty, Ghostty, WezTerm, iTerm2); otherwise text. TAKI_IMAGES=0 forces the text drawing. */
 export function canShowImages(): boolean {
 	if (process.env.TAKI_IMAGES === "0") return false;
-	if (process.env.TAKI_IMAGES === "1") return !!getCapabilities().images;
-	return !!getCapabilities().images && !process.env.HERDR_PANE_ID;
+	return !!getCapabilities().images;
 }
 
 const blockCache = new Map<string, string[]>();

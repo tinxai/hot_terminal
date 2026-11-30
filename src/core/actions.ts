@@ -61,7 +61,7 @@ Whenever a paragraph's "steps" include a step that has a picture, look at that p
 [{"step":N,"box":[x1,y1,x2,y2],"note":"what is visible there, max 8 words"}]
 The box goes around the part of the picture that shows what the paragraph claims (the object, button, text or message it talks about).
 It is in pixels of that picture, with (0,0) at its top-left corner, so x is below W and y is below H. Keep it tight.
-Leave "boxes" out only if nothing in the picture relates to the paragraph. At most 2 boxes per picture.`;
+Leave "boxes" out only if nothing in the picture relates to the paragraph. At most 3 boxes per paragraph; a picture can carry boxes of several paragraphs.`;
 
 /** A box is kept only if it is a real, reasonably sized region of a step that has a picture. */
 export function parseBox(b: any, steps: Step[]): Box | undefined {
@@ -75,7 +75,8 @@ export function parseBox(b: any, steps: Step[]): Box | undefined {
 	const [x1, y1, x2, y2] = [clamp(r[0], w), clamp(r[1], h), clamp(r[2], w), clamp(r[3], h)] as [number, number, number, number];
 	if (x2 <= x1 || y2 <= y1) return undefined;
 	const area = ((x2 - x1) * (y2 - y1)) / 1e6;
-	if (area < 0.003 || area > 0.6) return undefined; // too tiny to see, or so big it points at nothing
+	// a link or a label is thin, so only reject what cannot be seen at all (under 5 units wide or tall, about half a percent) or points at nothing (over 60%)
+	if (x2 - x1 < 5 || y2 - y1 < 5 || area > 0.6) return undefined;
 	return { step, rect: [x1, y1, x2, y2], note: String(b?.note ?? "").slice(0, 60) };
 }
 
@@ -103,12 +104,16 @@ export function parseTags(raw: string, paragraphs: string[], steps: Step[] = [])
 		const ids: number[] = [...new Set<number>((Array.isArray(t.steps) ? t.steps : []).map(Number))].filter((n) => Number.isInteger(n) && n >= 1 && n <= steps.length);
 		if (ids.length) tag.evidence = ids.slice(0, 3).map((n) => stepLine(steps[n - 1]!));
 		if (typeof t.missing === "string" && t.missing.trim() && steps.length) tag.missing = t.missing.trim().slice(0, 100);
-		const boxes = (Array.isArray(t.boxes) ? t.boxes : []).map((b: any) => parseBox(b, steps)).filter(Boolean).slice(0, 2) as Box[];
+		const boxes = (Array.isArray(t.boxes) ? t.boxes : []).map((b: any) => parseBox(b, steps)).filter(Boolean).slice(0, 3) as Box[];
 		if (boxes.length) tag.boxes = boxes;
 		rows.push({ p, tag });
 	}
+	// a tag with boxes gets a palette color, so the tag and its boxes on the picture can be matched by color
+	let color = 0;
+	const sorted = rows.sort((a, b) => a.p - b.p).map((r) => r.tag);
+	for (const t of sorted) if (t.boxes?.length) t.color = color++ % 6;
 	const terms = (Array.isArray(obj?.defined) ? obj.defined : []).map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5);
-	return { tags: rows.sort((a, b) => a.p - b.p).map((r) => r.tag), terms };
+	return { tags: sorted, terms };
 }
 
 /** Tag a passage. No tags when it is too short to be worth tagging. */
@@ -209,6 +214,8 @@ export interface HlGroup {
 	terms: string[];
 	/** Palette slot; stays the same for the same idea across requests in a session. */
 	color?: number;
+	/** Where this idea shows up in a picture of the session, in the same color. */
+	boxes?: Box[];
 }
 export interface Span {
 	start: number;
@@ -226,12 +233,18 @@ Rules:
 Reply with JSON only:
 {"groups":[{"label":"2-3 words","meaning":"one short sentence in the passage's language","terms":["phrase","phrase"]}]}`;
 
+/** Appended when the session has pictures: the same groups can also be found in them. */
+export const HIGHLIGHT_IMAGE_SYSTEM = `
+The user message also lists steps of the session; some end with [image #k, W×H px] and those pictures are attached in that order.
+Look at each picture for every group. Whenever the idea of a group is visible in a picture, you must add "boxes":[{"step":N,"box":[x1,y1,x2,y2],"note":"what is visible there, max 8 words"}] to that group.
+The box is in pixels of that picture, (0,0) at its top-left corner, tight around the thing. Use only pictures where the idea really shows; at most 3 boxes per group.`;
+
 /** Highlighting works on plain text, so markdown markers do not get in the way of matching. */
 export function toPlain(text: string): string {
 	return text.replace(/\*\*|__|`/g, "").replace(/^#{1,6}\s+/gm, "");
 }
 
-export function parseHighlight(raw: string, plain: string): HlGroup[] {
+export function parseHighlight(raw: string, plain: string, steps: Step[] = []): HlGroup[] {
 	const m = raw.match(/\{[\s\S]*\}/);
 	if (!m) return [];
 	let obj: any;
@@ -246,7 +259,8 @@ export function parseHighlight(raw: string, plain: string): HlGroup[] {
 		const terms: string[] = [...new Set<string>((Array.isArray(g?.terms) ? g.terms : []).map((t: unknown) => String(t).trim()))]
 			.filter((t) => t.length >= 2 && lower.includes(t.toLowerCase()));
 		if (!terms.length) continue; // phrases the model invented do not appear in the text: drop them
-		out.push({ label: String(g.label ?? "").slice(0, 30), meaning: String(g.meaning ?? "").slice(0, 160), terms });
+		const boxes = (Array.isArray(g?.boxes) ? g.boxes : []).map((b: any) => parseBox(b, steps)).filter(Boolean).slice(0, 3) as Box[];
+		out.push({ label: String(g.label ?? "").slice(0, 30), meaning: String(g.meaning ?? "").slice(0, 160), terms, ...(boxes.length ? { boxes } : {}) });
 		if (out.length >= 6) break;
 	}
 	return out;
@@ -285,15 +299,23 @@ export async function highlightText(
 	complete: Complete,
 	text: string,
 	instruction: string,
-	opts: { signal?: AbortSignal; memory?: Memory; sessionId?: string } = {},
+	opts: { signal?: AbortSignal; memory?: Memory; sessionId?: string; steps?: Step[]; vision?: boolean } = {},
 ): Promise<Highlighted> {
 	const plain = toPlain(text);
 	const known = opts.memory && opts.sessionId ? conceptsOf(opts.memory, opts.sessionId) : [];
 	const note = known.length
 		? `\nIdeas already highlighted earlier in this conversation (reader knows them by label and color). When a phrase expresses one of them, put it in a group with that exact label; never reuse a label for a different idea:\n${known.map((k) => `- ${k.label}: ${k.meaning}`).join("\n")}`
 		: "";
-	const raw = await complete(HIGHLIGHT_SYSTEM + note, `Highlight: ${instruction}\n\nPassage:\n"""\n${plain.slice(0, 12000)}\n"""`, opts.signal);
-	const groups = parseHighlight(raw, plain);
+	const steps = (opts.steps ?? []).map((s) => (!s.image ? s : opts.vision ? { ...s, image: prepare(s.image) } : { ...s, image: undefined }));
+	const images = imagesOf(steps);
+	const pics = images.length ? `\n\nSteps of the session:\n${stepsForPrompt(steps)}` : "";
+	const raw = await complete(
+		HIGHLIGHT_SYSTEM + (images.length ? HIGHLIGHT_IMAGE_SYSTEM : "") + note,
+		`Highlight: ${instruction}\n\nPassage:\n"""\n${plain.slice(0, 12000)}\n"""${pics}`,
+		opts.signal,
+		images.length ? images : undefined,
+	);
+	const groups = parseHighlight(raw, plain, steps);
 	if (opts.memory && opts.sessionId) assignColors(opts.memory, opts.sessionId, groups);
 	return { plain, groups, spans: spansFor(plain, groups) };
 }

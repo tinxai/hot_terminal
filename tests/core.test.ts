@@ -108,7 +108,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---- v0.3: boxes on screenshots ----
 import { PNG } from "pngjs";
-import { annotateTags, drawBox, halfBlocks } from "../src/core/annotate.ts";
+import { annotateShots, drawBoxes, halfBlocks, itemsFromGroups, itemsFromTags } from "../src/core/annotate.ts";
 import { parseBox } from "../src/core/actions.ts";
 
 const px = new PNG({ width: 200, height: 100 });
@@ -120,20 +120,28 @@ check("good box kept, pixels turned into fractions", parseBox({ step: 1, box: [5
 check("box on a step without a picture dropped", !parseBox({ step: 2, box: [50, 20, 150, 60] }, imgSteps));
 check("reversed box dropped", !parseBox({ step: 1, box: [150, 60, 50, 20] }, imgSteps));
 check("whole-picture box dropped", !parseBox({ step: 1, box: [0, 0, 200, 100] }, imgSteps));
-check("tiny box dropped", !parseBox({ step: 1, box: [10, 10, 11, 11] }, imgSteps));
+check("invisible box dropped, thin link-sized box kept", !parseBox({ step: 1, box: [10, 10, 10.4, 10.4] }, imgSteps) && !!parseBox({ step: 1, box: [20, 50, 180, 52] }, imgSteps));
 check("out-of-range numbers are clamped", parseBox({ step: 1, box: [-50, 20, 100, 400] }, imgSteps)?.rect.join() === "0,200,500,1000");
-const drawn = PNG.sync.read(drawBox(shot, [250, 250, 750, 750])!);
-const at = (x: number, y: number) => drawn.data[(y * drawn.width + x) * 4]!;
+const drawn = PNG.sync.read(drawBoxes(shot, [{ rect: [250, 250, 750, 750], color: 0 }])!);
+const at = (x: number, y: number, c = 0) => drawn.data[(y * drawn.width + x) * 4 + c]!;
 check("outside the box is dimmed, inside stays", at(2, 2) < 200 && at(100, 50) === 255);
-check("border is red", PNG.sync.read(drawBox(shot, [250, 250, 750, 750])!).data[(Math.round(0.25 * 99) * 200 + 100) * 4 + 1]! < 100);
+check("the outline has the palette color of its tag", at(Math.round(0.5 * 199), Math.round(0.25 * 99) + 2, 2) === 175 && at(Math.round(0.5 * 199), Math.round(0.25 * 99) + 2, 0) === 0);
+const two = PNG.sync.read(drawBoxes(shot, [{ rect: [50, 100, 400, 800], color: 0 }, { rect: [600, 100, 950, 800], color: 1 }])!);
+const px2 = (x: number, y: number) => [two.data[(y * 200 + x) * 4], two.data[(y * 200 + x) * 4 + 1], two.data[(y * 200 + x) * 4 + 2]].join();
+check("one picture can carry several boxes in different colors", px2(Math.round(0.225 * 199), 10 + 1) !== px2(Math.round(0.775 * 199), 10 + 1) && at(0, 0) < 200);
 const tdir = fs.mkdtempSync(path.join(os.tmpdir(), "taki-img-"));
-const tg = [{ kind: "conclusion" as const, label: "x", why: "y", preview: "z", boxes: [{ step: 1, rect: [400, 400, 600, 600] as [number, number, number, number], note: "button" }] }];
-annotateTags(tg, imgSteps, tdir);
-check("shot and crop saved, boxes removed", tg[0]!.shots?.length === 1 && fs.existsSync(tg[0]!.shots![0]!.path) && fs.existsSync(tg[0]!.shots![0]!.crop!) && !tg[0]!.boxes);
-const rowsOf = (cols: number) => (fs.existsSync(tg[0]!.shots![0]!.crop!) ? 0 : cols);
-check("text rendering is never taller than 18 rows", (() => { const t = new PNG({ width: 60, height: 120 }); t.data.fill(200); return halfBlocks(PNG.sync.write(t), 72).length <= 18; })() && rowsOf(0) === 0);
-check("text rendering outlines the box in red", (() => { const t = new PNG({ width: 80, height: 40 }); t.data.fill(255); return halfBlocks(PNG.sync.write(t), 72, [250, 250, 750, 750]).some((l) => l.includes("38;5;196")); })());
-check("crop is smaller than the picture", PNG.sync.read(fs.readFileSync(tg[0]!.shots![0]!.crop!)).width < 200);
+const tg = [
+	{ kind: "conclusion" as const, label: "a", why: "y", preview: "z", color: 0, boxes: [{ step: 1, rect: [100, 100, 400, 500] as [number, number, number, number], note: "left" }] },
+	{ kind: "info" as const, label: "b", why: "y", preview: "z", color: 1, boxes: [{ step: 1, rect: [600, 100, 900, 500] as [number, number, number, number], note: "right" }] },
+];
+const shots = annotateShots(itemsFromTags(tg), imgSteps, tdir);
+check("two tags on one picture give one shot with two legend entries", shots.length === 1 && shots[0]!.legend.length === 2 && shots[0]!.legend[0]!.color === 0 && shots[0]!.legend[1]!.color === 1);
+check("shot and crop files exist", fs.existsSync(shots[0]!.path) && fs.existsSync(shots[0]!.crop!));
+check("crop covers both boxes and is smaller than the picture", PNG.sync.read(fs.readFileSync(shots[0]!.crop!)).width <= 200 && shots[0]!.cropBoxes!.length === 2);
+check("text rendering is never taller than 18 rows", (() => { const t = new PNG({ width: 60, height: 120 }); t.data.fill(200); return halfBlocks(PNG.sync.write(t), 72).length <= 18; })());
+check("text rendering outlines each box in its color", (() => { const t = new PNG({ width: 80, height: 40 }); t.data.fill(255); const l = halfBlocks(PNG.sync.write(t), 72, [{ rect: [100, 250, 400, 750], color: 0 }, { rect: [600, 250, 900, 750], color: 1 }]).join(""); return l.includes("38;5;25m") && l.includes("38;5;130m"); })());
+check("tags with boxes get distinct colors from parseTags", (() => { const r = parseTags(JSON.stringify({ tags: [{ p: 1, kind: "info", label: "a", why: "w", steps: [1], boxes: [{ step: 1, box: [50, 20, 150, 60], note: "n" }] }, { p: 2, kind: "info", label: "b", why: "w", steps: [1], boxes: [{ step: 1, box: [10, 60, 60, 90], note: "m" }] }] }), ["a", "b"], imgSteps); return r.tags[0]!.color === 0 && r.tags[1]!.color === 1; })());
+check("highlight groups can carry boxes in the group color", (() => { const g = parseHighlight(JSON.stringify({ groups: [{ label: "Cache", meaning: "m", terms: ["cache"], boxes: [{ step: 1, box: [50, 20, 150, 60], note: "n" }] }] }), "the cache", imgSteps); g[0]!.color = 3; return itemsFromGroups(g)[0]!.color === 3; })());
 // the model only receives pictures when vision is on
 let got = -1;
 const spy = async (_s: string, _u: string, _sig?: AbortSignal, im?: unknown[]) => ((got = im?.length ?? 0), '{"tags":[]}');

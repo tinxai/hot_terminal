@@ -34,14 +34,15 @@ export interface Box {
 	note: string;
 }
 
-/** The picture with the box drawn on it, saved to disk. */
+/** An annotated picture saved to disk: every box on it in the color of the tag or group it belongs to. */
 export interface Shot {
 	path: string;
-	note: string;
-	/** The part of the picture around the box, for terminals that can only draw it as text. */
+	/** The part around the boxes, for terminals that can only draw it as text. */
 	crop?: string;
-	/** The box inside the crop, 0-1000. */
-	cropBox?: [number, number, number, number];
+	/** The boxes inside the crop, 0-1000, with their colors. */
+	cropBoxes?: { rect: [number, number, number, number]; color: number }[];
+	/** What each color on the picture means. */
+	legend: { color: number; note: string }[];
 }
 
 export interface Tag {
@@ -55,7 +56,8 @@ export interface Tag {
 	/** Something the paragraph claims that no step in the transcript shows. */
 	missing?: string;
 	boxes?: Box[];
-	shots?: Shot[];
+	/** Palette slot (same palette as the text highlight); set when the tag has boxes, so tag and boxes share a color. */
+	color?: number;
 }
 
 /** One tool call of the agent, with a short form of its output. */

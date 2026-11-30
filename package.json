@@ -1,6 +1,6 @@
 {
   "name": "taki",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Tag, highlight and explain your coding agent's chat. Reads Claude Code, Codex and Pi sessions; shows the result in a Pi pane.",
   "scripts": {
     "typecheck": "tsc -p .",

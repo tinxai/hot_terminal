@@ -58,7 +58,7 @@ npx pi -e ./src/adapters/pi/extension.ts
 cd taki && git pull && npm install   # rồi gõ /reload trong Pi
 ```
 
-Để thử, chạy `/tag` trong Pi trên một phiên mà câu trả lời gần nhất đi sau một ảnh chụp (kết quả tool như ảnh chụp trình duyệt hoặc ảnh agent đã đọc, hoặc ảnh bạn dán vào agent đó). Dòng `▣ …  (model's box)` kèm ảnh sẽ hiện dưới nhận định. Nếu không thấy gì:
+Để thử, chạy `/tag` trong Pi trên một phiên mà câu trả lời gần nhất đi sau một ảnh chụp (kết quả tool như ảnh chụp trình duyệt hoặc ảnh agent đã đọc, hoặc ảnh bạn dán vào agent đó). Ảnh hiện dưới các tag, mỗi khung có một dòng chú giải `▣ ①` cùng màu, và đúng số ① đó nằm cạnh tag mà nó thuộc về. Nếu không thấy gì:
 
 - Model hiện tại của Pi phải nhận được ảnh. Kiểm tra bằng `/model`; với model chỉ nhận chữ, taki bỏ qua ảnh và bạn vẫn có bằng chứng dạng chữ như thường.
 - Chỉ dùng 3 ảnh mới nhất của lượt gần nhất, ảnh lớn hơn khoảng 2 MB bị bỏ qua. Chỉ đọc PNG và JPEG.
@@ -82,7 +82,7 @@ Chọn model rẻ hơn cho taki bằng `TAKI_MODEL="provider/id"`. Đặt `TAKI_
 
 <p align="center"><img src="assets/demo.gif" alt="Demo taki" width="820"></p>
 
-<p align="center"><sub>Clip 55 giây: nhiều phiên, màu giữ nguyên, tag kèm bằng chứng, khung trên ảnh chụp, cách cài. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>Clip một phút: nhiều phiên, màu giữ nguyên, tag kèm bằng chứng, khung trên ảnh chụp cùng màu, cách cài. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
 
 ### A. Lướt nhanh câu trả lời dài: tag
 
@@ -142,17 +142,23 @@ Khi agent nói "đã sửa, test pass", thẻ hiện thêm các bước trong tr
 
 Các dòng bước (`✎` sửa file, `$` chạy lệnh, `◧` đọc, `⌕` tìm) do **code** dựng từ tool call và output thật. Model chỉ nói số bước nào ứng với đoạn nào, và số nó bịa ra thì bị loại. Dòng `⚠` là cách model đọc phần mà không bước nào cho thấy, nên coi là gợi ý chứ không phải kết luận. taki **không** chấm điểm rủi ro hay phán xét agent làm đúng hay sai; nó chỉ đặt bằng chứng cạnh nhận định để bạn tự đánh giá. Hoạt động với phiên Claude Code, Codex và Pi chọn trong bảng chọn hoặc gửi qua skill (không có với `/tag here` và với tag tự động cho câu trả lời của chính Pi). Chỉ nhìn lượt gần nhất, tối đa 40 tool call cuối.
 
-### I. Khung đánh dấu trên ảnh chụp màn hình
+### I. Khung trên ảnh chụp, cùng màu với chữ
 
-Nếu kết quả của một tool là ảnh (ảnh chụp màn hình agent đã chụp, ảnh nó đã đọc), taki gửi ảnh đó cho model cùng với nhận định và hỏi vùng nào chứng minh cho nhận định. Sau đó code vẽ khung lên ảnh, làm tối phần còn lại và hiện ảnh dưới dòng bằng chứng.
+Nếu kết quả của một tool là ảnh (ảnh chụp màn hình agent đã chụp, ảnh nó đã đọc), hoặc bạn đã dán ảnh cho agent, taki gửi ảnh đó cho model cùng với câu trả lời và hỏi từng ý nằm ở đâu trong ảnh. Code vẽ các khung đó lên **một ảnh, nhiều khung**, và **mỗi khung mang màu và số của tag hoặc nhóm highlight mà nó thuộc về**. Nhờ vậy quan hệ nhìn là thấy: ① trong chữ chính là ① trên ảnh.
 
-<p align="center"><img src="assets/image-evidence.png" alt="Ảnh chụp có khung quanh ô mật khẩu và dòng lỗi" width="520"></p>
+<p align="center"><img src="assets/image-evidence.png" alt="Một ảnh chụp với hai khung, số 1 xanh dương quanh ô mật khẩu và dòng lỗi, số 2 cam quanh link Forgot password" width="560"></p>
 
-Ảnh trên là một trang đăng nhập mẫu. Khung là kết quả model trả về trong một lần chạy thật ở Pi cho nhận định "nhập sai mật khẩu giờ hiện thông báo đỏ dưới ô"; với nhận định "tôi không đụng vào link Forgot password" thì nó khoanh vào chính link đó (`assets/image-evidence-2.png`).
+Ở trên: thẻ tag có hai tag ① và ②. Nhận định của mỗi tag được khoanh bằng màu của nó trên cùng một ảnh chụp (một trang đăng nhập mẫu; các khung là kết quả model trả về trong một lần chạy thật ở Pi).
 
-- **Khung là phỏng đoán của model.** Code loại các khung bất khả thi (bị đảo ngược, quá nhỏ, phủ gần hết ảnh, nằm ở bước không có ảnh), nhưng không biết được khung có nằm đúng phần tử hay không. Vì vậy thẻ ghi "model's box".
-- **Cần model nhận được ảnh.** taki kiểm tra điều này từ danh sách model của Pi, nếu không thì không gửi ảnh (bạn vẫn có bằng chứng dạng chữ). Ảnh được thu nhỏ còn rộng 900 px và chỉ dùng 3 ảnh mới nhất của lượt gần nhất.
-- **Ảnh thật cần terminal hỗ trợ.** Pi vẽ ảnh bằng giao thức Kitty hoặc iTerm2 (Herdr, Kitty, Ghostty, WezTerm, iTerm2). Ở nơi Pi không nhận ra giao thức nào (ví dụ trong tmux), taki vẽ một bản cắt phóng to quanh khung bằng ký tự nửa ô (`▀`, 2 điểm ảnh mỗi ô, 256 màu, tối đa 18 dòng). Cách này khá thô nhưng viền đỏ vẫn thấy rõ. Ảnh PNG đầy đủ đã vẽ khung và bản cắt luôn được lưu ở `~/.taki/img/` để bạn tự mở (ví dụ bằng `kitten icat`). `TAKI_IMAGES=0` ép dùng cách vẽ bằng ký tự.
+Highlight cũng vậy. Các cụm của một ý dùng chung màu trong chữ (như mục B), và chỗ ý đó xuất hiện trong ảnh được khoanh bằng khung màu đó:
+
+<p align="center"><img src="assets/image-highlight.png" alt="Ảnh chụp có khung số 1 xanh dương và số 3 xanh lá, khớp với các nhóm highlight" width="560"></p>
+
+Ở đây nhóm "Password error" (xanh dương) và "Forgot password" (xanh lá) được khoanh bằng màu của chúng; nhóm "Tests pass" không có khung vì trong ảnh không có gì cho thấy ý đó, điều này là bình thường.
+
+- **Khung là phỏng đoán của model.** Code loại các khung bất khả thi (bị đảo ngược, mảnh hơn 0,5% ảnh, phủ hơn 60% ảnh, nằm ở bước không có ảnh), nhưng không biết được khung có nằm đúng phần tử hay không. Hãy đối chiếu khung với nhận định trước khi tin.
+- **Cần model nhận được ảnh.** taki kiểm tra điều này từ danh sách model của Pi, nếu không thì không gửi ảnh (bạn vẫn có phần chữ). Ảnh được thu nhỏ còn rộng 900 px và chỉ dùng 3 ảnh mới nhất của lượt gần nhất.
+- **Ảnh thật cần terminal hỗ trợ.** Pi vẽ ảnh bằng giao thức Kitty hoặc iTerm2 (Herdr, Kitty, Ghostty, WezTerm, iTerm2). Ở nơi Pi không nhận ra giao thức nào (ví dụ trong tmux), taki vẽ một bản cắt phóng to quanh các khung bằng ký tự nửa ô (`▀`, 2 điểm ảnh mỗi ô, 256 màu, tối đa 18 dòng), viền cùng màu. Khá thô nhưng đọc được. Ảnh PNG đầy đủ đã vẽ khung và bản cắt luôn được lưu ở `~/.taki/img/` để bạn tự mở (ví dụ bằng `kitten icat`). `TAKI_IMAGES=0` ép dùng cách vẽ bằng ký tự.
 - Việc vẽ dùng hai thư viện JS thuần nhỏ là `pngjs` và `jpeg-js`, được cài kèm gói.
 
 ### J. Nhờ Pi từ trong Claude Code
@@ -199,7 +205,7 @@ Chưa làm, và hiện chưa cần:
   author  = {Nguyen, Tin},
   title   = {taki: tag, highlight and explain your coding agent's chat},
   year    = {2026},
-  version = {0.3.0},
+  version = {0.4.0},
   url     = {https://github.com/tinxai/taki}
 }
 ```

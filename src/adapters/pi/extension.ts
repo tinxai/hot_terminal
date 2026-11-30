@@ -24,10 +24,10 @@ import { type ExtensionAPI, type ExtensionContext, getMarkdownTheme, type Theme 
 import { CURSOR_MARKER, type Focusable, matchesKey, Text, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { EXPLAIN_SYSTEM, explainPrompt, highlightText, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
 import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
-import { annotateTags } from "../../core/annotate.ts";
+import { annotateShots, itemsFromGroups, itemsFromTags } from "../../core/annotate.ts";
 import { readSteps } from "../../core/steps.ts";
 import { lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
-import type { Complete, Msg, Session, Source, Step } from "../../core/types.ts";
+import type { Complete, Msg, Session, Shot, Source, Step } from "../../core/types.ts";
 import { type CardData, type HighlightCardData, highlightCard, tagCard, type TextCardData, textCard } from "./render.ts";
 
 function log(msg: string) {
@@ -81,6 +81,9 @@ function pickModel(ctx: ExtensionContext) {
 	}
 	return ctx.model;
 }
+
+/** Pi's current model accepts pictures (its model list says so). */
+const hasVision = (ctx: ExtensionContext) => !!(pickModel(ctx) as any)?.input?.includes?.("image");
 
 const userMsg = (text: string): UserMessage => ({ role: "user", content: [{ type: "text", text }], timestamp: Date.now() });
 
@@ -422,17 +425,18 @@ export default function (pi: ExtensionAPI) {
 			steps = session ? readSteps(session) : [];
 		} catch {}
 		// pictures are sent only if the model accepts images, and drawn only if the terminal could show them
-		const vision = !!(pickModel(ctx) as any)?.input?.includes?.("image");
+		const vision = hasVision(ctx);
 		const { tags, terms } = await withBusy(ctx, "tagging", () => tagText(completer(ctx), text, { steps, glossary: mem.glossary, vision }));
 		log(`tagged ${tags.length} tags (text ${text.length} chars, ${steps.length} steps, ${steps.filter((s) => s.image).length} images, vision=${vision})`);
 		if (tags.length) {
+			let shots: Shot[] = [];
 			try {
-				annotateTags(tags, steps);
+				shots = annotateShots(itemsFromTags(tags), steps);
 			} catch (e: any) {
 				log(`annotate failed: ${e?.message ?? e}`);
 			}
 			learn(terms);
-			pi.appendEntry<CardData>("taki-card", { tags, source });
+			pi.appendEntry<CardData>("taki-card", { tags, source, shots });
 		}
 		return tags.length;
 	}
@@ -493,9 +497,21 @@ export default function (pi: ExtensionAPI) {
 			if (wantsTag(instruction)) {
 				if (!(await tagAndAppend(ctx, lastText, source, session))) ctx.ui.notify("Nothing worth tagging (too short?)", "info");
 			} else if (wantsHighlight(instruction)) {
-				const h = await withBusy(ctx, "highlight", () => highlightText(completer(ctx), lastText, instruction, { memory: mem, sessionId: session?.id ?? "local" }));
+				let steps: Step[] = [];
+				try {
+					steps = session ? readSteps(session) : [];
+				} catch {}
+				const h = await withBusy(ctx, "highlight", () =>
+					highlightText(completer(ctx), lastText, instruction, { memory: mem, sessionId: session?.id ?? "local", steps, vision: hasVision(ctx) }),
+				);
 				saveMemory(mem);
-				if (h.groups.length) pi.appendEntry<HighlightCardData>("taki-highlight", { instruction, plain: h.plain, groups: h.groups, spans: h.spans, source });
+				let shots: Shot[] = [];
+				try {
+					shots = annotateShots(itemsFromGroups(h.groups), steps);
+				} catch (e: any) {
+					log(`annotate failed: ${e?.message ?? e}`);
+				}
+				if (h.groups.length) pi.appendEntry<HighlightCardData>("taki-highlight", { instruction, plain: h.plain, groups: h.groups, spans: h.spans, source, shots });
 				else ctx.ui.notify("Nothing to highlight for that request", "info");
 			} else {
 				const ans = await withBusy(ctx, instruction.slice(0, 24) || "working", () => runFreeform(completer(ctx), msgs, instruction, { glossary: mem.glossary }));

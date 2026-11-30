@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spansFor, toPlain } from "../src/core/actions.ts";
-import { highlightCard, tagCard } from "../src/adapters/pi/render.ts";
+import { highlightCard, NUM, paint, tagCard } from "../src/adapters/pi/render.ts";
 import { type Overlay, render, svgFromLines, theme } from "./lib.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -125,8 +125,8 @@ const evidence = render(
 	COLS,
 );
 
-// the same card, plus the screenshot with the model's box (a sample picture, see assets/image-evidence.png)
-const shotTag = render(
+// tag card with two tags that each have a box: the tag and its box share a color (① blue, ② orange), both boxes on one picture
+const shotTags = render(
 	tagCard(
 		{
 			source: { ...src, snippet: "I changed the login form so a wrong password now shows a red message…" },
@@ -137,41 +137,36 @@ const shotTag = render(
 					why: "States the change: a wrong password now shows a red message under the field.",
 					preview: "I changed the login form so a wrong password now shows a red message…",
 					evidence: ["✎ src/Login.tsx"],
+					color: 0,
 				},
+				{ kind: "info", label: "Link unchanged", why: "States the Forgot password link was not modified.", preview: "I did not touch the Forgot password link.", color: 1 },
 			],
 		},
 		theme,
 	),
 	COLS,
 );
-const shotTag2 = render(
-	tagCard(
-		{
-			source: { ...src, snippet: "I did not touch the Forgot password link…" },
-			tags: [
-				{
-					kind: "info",
-					label: "Link unchanged",
-					why: "States the Forgot password link was not modified.",
-					preview: "I did not touch the Forgot password link; it still works as before.",
-					evidence: ["✎ src/Login.tsx"],
-				},
-			],
-		},
-		theme,
-	),
-	COLS,
-);
-const SHOT_ROWS = 11;
-const shotLabel = `   ${theme.fg("muted", "▣ Red password field and error text")} ${dim("(model's box)")}`;
-const shotLabel2 = `   ${theme.fg("muted", "▣ Forgot password link")} ${dim("(model's box)")}`;
+const legend = (items: [number, string][]) => items.map(([c, note]) => `   ▣ ${paint(c, ` ${NUM[c]} `)} ${theme.fg("muted", note)}`);
+const shotLegend = legend([[0, "Red password field and invalid-password message"], [1, "Forgot password link below the button"]]);
+
+// highlight card: phrases of one idea share a color in the text, and the same color marks where the idea is in the picture
+const passage3 = "A wrong password now shows a red message. The tests pass, 12 of 12. I did not touch the Forgot password link.";
+const plain3 = toPlain(passage3);
+const g3 = [
+	{ label: "Password error", meaning: "a wrong password shows a message", terms: ["wrong password", "red message"], color: 0 },
+	{ label: "Tests pass", meaning: "nothing else broke", terms: ["The tests pass", "12 of 12"], color: 1 },
+	{ label: "Forgot password", meaning: "the link is unchanged", terms: ["Forgot password link"], color: 2 },
+];
+const hlShot = render(highlightCard({ instruction: "highlight the keywords", source: src, plain: plain3, groups: g3, spans: spansFor(plain3, g3) }, theme), COLS);
+const hlLegend = legend([[0, "Red password field and invalid-password message"], [2, "Forgot password link below the button"]]);
+const SHOT_ROWS = 10;
 
 // ----- the script -----
 
 const C1 = "1 · Read several sessions at once";
 const C2 = "2 · Same idea, same color, in every request";
 const C3 = "3 · A tag that points at its evidence";
-const C4 = "4 · ...and draws a box on the screenshot";
+const C4 = "4 · Boxes on the screenshot, same color as the tag or the highlighted text";
 const C5 = "5 · Install the screenshot feature";
 
 frames.push({ lines: screen(C1, [], badges.none, ""), dur: 1.4 });
@@ -197,17 +192,18 @@ frames.push({ lines: screen(C3, evidence, badges.one, ""), dur: 5.5 });
 type(C4, [], badges.one, "/tag", 1, 0.1);
 frames.push({ lines: screen(C4, [], badges.work("TAGGING"), ""), dur: 0.8 });
 {
-	const body = [...shotTag, shotLabel, ...Array(SHOT_ROWS).fill("")];
+	const body = [...shotTags, ...shotLegend, ...Array(SHOT_ROWS).fill("")];
 	const lines = screen(C4, body, badges.one, "");
-	const start = lines.indexOf(shotLabel) + 1;
-	frames.push({ lines, dur: 5, images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 40 }] });
+	const start = lines.indexOf(shotLegend[1]!) + 1;
+	frames.push({ lines, dur: 7, images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 36 }] });
 }
-type(C4, [], badges.one, "/tag", 1, 0.1);
+type(C4, [], badges.one, "highlight the keywords", 3, 0.06);
+frames.push({ lines: screen(C4, [], badges.work("HIGHLIGHT"), ""), dur: 0.8 });
 {
-	const body = [...shotTag2, shotLabel2, ...Array(SHOT_ROWS).fill("")];
+	const body = [...hlShot, ...hlLegend, ...Array(SHOT_ROWS).fill("")];
 	const lines = screen(C4, body, badges.one, "");
-	const start = lines.indexOf(shotLabel2) + 1;
-	frames.push({ lines, dur: 4.5, images: [{ file: path.join(OUT, "image-evidence-2.png"), row: start, col: 5, widthCols: 40 }] });
+	const start = lines.indexOf(hlLegend[1]!) + 1;
+	frames.push({ lines, dur: 7, images: [{ file: path.join(OUT, "image-highlight.png"), row: start, col: 5, widthCols: 36 }] });
 }
 
 // install card: instructions only, no invented output

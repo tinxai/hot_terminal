@@ -58,7 +58,7 @@ npx pi -e ./src/adapters/pi/extension.ts
 cd taki && git pull && npm install   # then type /reload inside Pi
 ```
 
-To try it, run `/tag` in Pi on a session whose latest answer comes after a screenshot (a tool result such as a browser screenshot or an image the agent read, or an image you pasted into that agent). A `▣ …  (model's box)` line with the picture appears under the claim. If nothing shows up:
+To try it, run `/tag` in Pi on a session whose latest answer comes after a screenshot (a tool result such as a browser screenshot or an image the agent read, or an image you pasted into that agent). The picture appears under the tags, with a colored `▣ ①` legend line for each box and the same ① next to the tag it belongs to. If nothing shows up:
 
 - Pi's current model must accept images. Check with `/model`; for a model that only takes text, taki skips the pictures and you get the normal text evidence.
 - Only the newest 3 pictures of the latest turn are used, and a picture over about 2 MB is skipped. Only PNG and JPEG are read.
@@ -82,7 +82,7 @@ Choose a cheaper model for taki with `TAKI_MODEL="provider/id"`. Set `TAKI_DEBUG
 
 <p align="center"><img src="assets/demo.gif" alt="taki demo" width="820"></p>
 
-<p align="center"><sub>55-second walk through: several sessions, colors that stay the same, tag with evidence, box on a screenshot, how to install it. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>one-minute walk through: several sessions, colors that stay the same, tag with evidence, boxes on a screenshot in the same colors, how to install it. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
 
 ### A. Skim a long answer: tags
 
@@ -142,17 +142,23 @@ When the agent says "fixed, tests pass", the card also shows the steps in the tr
 
 The step lines (`✎` edit, `$` command, `◧` read, `⌕` search) are built **by code** from the real tool calls and their output. The model only says which step numbers back which paragraph, and numbers it invents are dropped. The `⚠` line is the model's reading of what no step shows, so treat it as a hint, not a verdict. taki does **not** score risk or decide whether the agent did right; it only puts the evidence next to the claim so you can judge. It works for sessions of Claude Code, Codex and Pi chosen in the picker or sent through the skill (not for `/tag here`, and not for the automatic tags of Pi's own answers). It looks at the latest turn only, up to the last 40 tool calls.
 
-### I. A box on the screenshot
+### I. Boxes on the screenshot, in the same color as the text
 
-If a tool result is a picture (a screenshot the agent took, an image it read), taki sends it to the model together with the claim and asks which region backs the claim. Code then draws that box on the picture, dims everything else, and shows it under the evidence line.
+If a tool result is a picture (a screenshot the agent took, an image it read) or you pasted an image to the agent, taki sends it to the model together with the answer and asks where in the picture each point can be seen. Code draws those boxes on **one picture, many boxes**, and **each box has the color and number of the tag or highlight group it belongs to**. So the relation reads at a glance: ① in the text is ① on the picture.
 
-<p align="center"><img src="assets/image-evidence.png" alt="Screenshot with a box around the password field and error text" width="520"></p>
+<p align="center"><img src="assets/image-evidence.png" alt="One screenshot with two boxes, blue 1 around the password field and error, orange 2 around the Forgot password link" width="560"></p>
 
-The picture above is a sample login page. The box is what the model returned in a real run in Pi for the claim "a wrong password now shows a red message under the field"; for "I did not touch the Forgot password link" it boxed the link instead (`assets/image-evidence-2.png`).
+Above: a tag card with two tags, ① and ②. Each tag's claim is boxed in its color on the same screenshot (a sample login page; the boxes are what the model returned in a real run in Pi).
 
-- **The box is the model's guess.** Code removes impossible boxes (reversed, tiny, covering most of the picture, on a step without a picture), but it cannot tell whether the box is on the right element. The card says "model's box" for that reason.
-- **Needs a model that accepts images.** taki checks this from Pi's model list and sends no pictures otherwise (you still get the text evidence). Pictures are shrunk to 900 px wide, and only the 3 newest of the latest turn are used.
-- **Real images need a terminal that supports them.** Pi draws images with the Kitty or iTerm2 protocol (Herdr, Kitty, Ghostty, WezTerm, iTerm2). Where Pi detects none (for example inside tmux), taki draws a zoomed crop around the box with half-block characters (`▀`, 2 pixels per cell, 256 colors, up to 18 rows). That is coarse, but the red outline stays visible. The full annotated PNG and the crop are always saved in `~/.taki/img/`, so you can open them yourself (for example with `kitten icat`). `TAKI_IMAGES=0` forces the text drawing.
+The same works for highlight. Phrases of one idea share a color in the text (as in section B), and where that idea shows up in the picture gets a box of that color:
+
+<p align="center"><img src="assets/image-highlight.png" alt="Screenshot with a blue 1 box and a green 3 box, matching the highlight groups" width="560"></p>
+
+Here the groups "Password error" (blue) and "Forgot password" (green) are boxed in their colors; the group "Tests pass" has no box because nothing in the picture shows it, which is expected.
+
+- **The boxes are the model's guess.** Code removes impossible boxes (reversed, thinner than 0.5% of the picture, covering over 60% of it, on a step without a picture), but it cannot tell whether a box is on the right element. Check the box against the claim before trusting it.
+- **Needs a model that accepts images.** taki checks this from Pi's model list and sends no pictures otherwise (you still get the text). Pictures are shrunk to 900 px wide, and only the 3 newest of the latest turn are used.
+- **Real images need a terminal that supports them.** Pi draws images with the Kitty or iTerm2 protocol (Herdr, Kitty, Ghostty, WezTerm, iTerm2). Where Pi detects none (for example inside tmux), taki draws a zoomed crop around the boxes with half-block characters (`▀`, 2 pixels per cell, 256 colors, up to 18 rows), outlined in the same colors. That is coarse but readable. The full annotated PNG and the crop are always saved in `~/.taki/img/`, so you can open them yourself (for example with `kitten icat`). `TAKI_IMAGES=0` forces the text drawing.
 - Drawing uses two small pure-JS libraries, `pngjs` and `jpeg-js`, installed with the package.
 
 ### J. Ask Pi from inside Claude Code
@@ -199,7 +205,7 @@ Not built yet, and not needed right now:
   author  = {Nguyen, Tin},
   title   = {taki: tag, highlight and explain your coding agent's chat},
   year    = {2026},
-  version = {0.3.0},
+  version = {0.4.0},
   url     = {https://github.com/tinxai/taki}
 }
 ```

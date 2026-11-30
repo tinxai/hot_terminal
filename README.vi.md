@@ -35,6 +35,8 @@ taki đọc chat của **Claude Code, Codex hoặc Pi** (chỉ đọc) và hiể
 | Một model đã đăng nhập trong Pi | bất kỳ | taki gọi model đó để tag và trả lời (không cần API key riêng) |
 | Claude Code *(tuỳ chọn)* | bất kỳ | chỉ để dùng skill "nhờ Pi từ Claude Code" |
 | Terminal chia pane *(tuỳ chọn)* | Herdr, tmux, ... | để Pi nằm cạnh agent |
+| Model nhận được ảnh *(tuỳ chọn)* | ví dụ các model `gpt-5.x` trong Pi | chỉ cho tính năng khung trên ảnh chụp (mục 3, I) |
+| Terminal hiển thị được ảnh *(tuỳ chọn)* | Herdr, Kitty, Ghostty, WezTerm, iTerm2 | để thấy ảnh thật; nếu không taki vẽ bản chữ |
 
 ### Cài
 
@@ -50,6 +52,19 @@ Chạy Pi có nạp taki:
 npx pi -e ./src/adapters/pi/extension.ts
 ```
 
+*(Tuỳ chọn) tính năng khung trên ảnh chụp.* Không cần cài thêm gì ngoài `npm install`, lệnh này cũng cài hai thư viện nhỏ của tính năng (`pngjs`, `jpeg-js`). Nếu bạn đã clone taki trước khi có tính năng này thì cập nhật rồi nạp lại:
+
+```bash
+cd taki && git pull && npm install   # rồi gõ /reload trong Pi
+```
+
+Để thử, chạy `/tag` trong Pi trên một phiên mà câu trả lời gần nhất đi sau một ảnh chụp (kết quả tool như ảnh chụp trình duyệt hoặc ảnh agent đã đọc, hoặc ảnh bạn dán vào agent đó). Dòng `▣ …  (model's box)` kèm ảnh sẽ hiện dưới nhận định. Nếu không thấy gì:
+
+- Model hiện tại của Pi phải nhận được ảnh. Kiểm tra bằng `/model`; với model chỉ nhận chữ, taki bỏ qua ảnh và bạn vẫn có bằng chứng dạng chữ như thường.
+- Chỉ dùng 3 ảnh mới nhất của lượt gần nhất, ảnh lớn hơn khoảng 2 MB bị bỏ qua. Chỉ đọc PNG và JPEG.
+- Các file đã vẽ nằm ở `~/.taki/img/` (`<id>.png` là ảnh đầy đủ, `<id>.crop.png` là bản cắt). Mở bằng trình xem nào cũng được, ví dụ `kitten icat ~/.taki/img/<id>.png`.
+- Nếu ảnh thô và vỡ thành ô vuông thì terminal chưa được nhận ra là terminal có ảnh và taki đang vẽ bản chữ. Đặt `PI_IMAGE_PROTOCOL=kitty` (hoặc `iterm2`) trước khi chạy Pi để ép dùng ảnh thật.
+
 *(Tuỳ chọn) cài lâu dài.* Docs của Pi nói thư mục local cài được bằng `pi install ./taki`. Tác giả **chưa thử** cách này.
 
 *(Tuỳ chọn) dùng từ Claude Code.* Chép skill và cho nó biết taki nằm ở đâu:
@@ -61,7 +76,7 @@ echo 'export TAKI_DIR="/duong/dan/toi/taki"' >> ~/.zshrc   # shell mà Claude Co
 
 Chọn model rẻ hơn cho taki bằng `TAKI_MODEL="provider/id"`. Đặt `TAKI_DEBUG=1` để ghi log debug ra `/tmp/taki.log`.
 
-**Đã test trên:** macOS, Pi 1.7.0. Đọc thành công phiên của Claude Code, Codex và Pi. Skill mới được thử bằng cách chạy trực tiếp lệnh của nó; việc Claude Code tự kích hoạt skill từ một câu nói thì **chưa** test. Chưa có skill cho Codex.
+**Đã test trên:** macOS, Pi 1.7.0, Herdr trong WezTerm. Đọc thành công phiên của Claude Code, Codex và Pi. Khung trên ảnh chụp đã thử với phiên Codex thật (ảnh chụp từ kết quả tool và một ảnh dán), với một transcript Claude Code mẫu và trong Pi; ảnh Kitty trong Herdr do tác giả tự xem, ảnh Kitty ở terminal khác **chưa** test. Skill mới được thử bằng cách chạy trực tiếp lệnh của nó; việc Claude Code tự kích hoạt skill từ một câu nói thì **chưa** test. Chưa có skill cho Codex.
 
 ## 3. Các tình huống sử dụng
 

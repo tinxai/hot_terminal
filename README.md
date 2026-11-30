@@ -35,6 +35,8 @@ taki reads the chat of **Claude Code, Codex or Pi** (read-only) and shows the re
 | A model signed in inside Pi | any | taki calls it for tags and answers (no separate API key) |
 | Claude Code *(optional)* | any | only for the "ask Pi from Claude Code" skill |
 | A split terminal *(optional)* | Herdr, tmux, ... | to keep Pi in a pane beside your agent |
+| A model that accepts images *(optional)* | for example the `gpt-5.x` models in Pi | only for the box-on-screenshot feature (section 3, I) |
+| A terminal that shows images *(optional)* | Herdr, Kitty, Ghostty, WezTerm, iTerm2 | to see the screenshot itself; otherwise taki draws it as text |
 
 ### Install
 
@@ -50,6 +52,19 @@ Run Pi with taki loaded:
 npx pi -e ./src/adapters/pi/extension.ts
 ```
 
+*(Optional) the box-on-screenshot feature.* It needs no extra setup beyond `npm install`, which also installs its two small libraries (`pngjs`, `jpeg-js`). If you cloned taki before this feature existed, update and reload:
+
+```bash
+cd taki && git pull && npm install   # then type /reload inside Pi
+```
+
+To try it, run `/tag` in Pi on a session whose latest answer comes after a screenshot (a tool result such as a browser screenshot or an image the agent read, or an image you pasted into that agent). A `▣ …  (model's box)` line with the picture appears under the claim. If nothing shows up:
+
+- Pi's current model must accept images. Check with `/model`; for a model that only takes text, taki skips the pictures and you get the normal text evidence.
+- Only the newest 3 pictures of the latest turn are used, and a picture over about 2 MB is skipped. Only PNG and JPEG are read.
+- The annotated files are in `~/.taki/img/` (`<id>.png` is the full picture, `<id>.crop.png` the crop). You can open them with any viewer, for example `kitten icat ~/.taki/img/<id>.png`.
+- If the picture looks coarse and blocky, your terminal was not recognised as an image terminal and taki is drawing the text version. Set `PI_IMAGE_PROTOCOL=kitty` (or `iterm2`) before starting Pi to force real images.
+
 *(Optional) install it for good.* Pi's docs say a local folder can be installed with `pi install ./taki`. The author has **not tested** this yet.
 
 *(Optional) use it from Claude Code.* Copy the skill and tell it where taki is:
@@ -61,7 +76,7 @@ echo 'export TAKI_DIR="/path/to/taki"' >> ~/.zshrc   # must be visible to the sh
 
 Choose a cheaper model for taki with `TAKI_MODEL="provider/id"`. Set `TAKI_DEBUG=1` to write a debug log to `/tmp/taki.log`.
 
-**Tested on:** macOS, Pi 1.7.0. Sessions of Claude Code, Codex and Pi were read successfully. The skill was tried by running its command directly; whether Claude Code triggers it by itself from a sentence was **not** tested. There is no Codex skill yet.
+**Tested on:** macOS, Pi 1.7.0, Herdr inside WezTerm. Sessions of Claude Code, Codex and Pi were read successfully. The screenshot box was tried on real Codex sessions (screenshots from tool results and a pasted one), on a sample Claude Code transcript and in Pi; Kitty images in Herdr were looked at by the author, Kitty images in other terminals were **not** tested. The skill was tried by running its command directly; whether Claude Code triggers it by itself from a sentence was **not** tested. There is no Codex skill yet.
 
 ## 3. Use cases
 

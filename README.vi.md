@@ -46,11 +46,19 @@ cd taki
 npm install
 ```
 
-Chạy Pi có nạp taki:
+Cài vào Pi, để mọi lần mở `pi` mới đều có `/tag`:
+
+```bash
+pi install "$PWD"        # chạy trong thư mục taki; gỡ bằng: pi remove "$PWD"
+```
+
+Hoặc chỉ thử một phiên, không cài:
 
 ```bash
 npx pi -e ./src/adapters/pi/extension.ts
 ```
+
+Nếu Pi mới không có `/tag` thì taki chưa được cài: `pi list` phải hiện thư mục taki.
 
 *(Tuỳ chọn) tính năng khung trên ảnh chụp.* Không cần cài thêm gì ngoài `npm install`, lệnh này cũng cài hai thư viện nhỏ của tính năng (`pngjs`, `jpeg-js`). Nếu bạn đã clone taki trước khi có tính năng này thì cập nhật rồi nạp lại:
 
@@ -64,8 +72,6 @@ cd taki && git pull && npm install   # rồi gõ /reload trong Pi
 - Chỉ dùng 3 ảnh mới nhất của lượt gần nhất, ảnh lớn hơn khoảng 2 MB bị bỏ qua. Chỉ đọc PNG và JPEG.
 - Các file đã vẽ nằm ở `~/.taki/img/` (`<id>.png` là ảnh đầy đủ, `<id>.crop.png` là bản cắt). Mở bằng trình xem nào cũng được, ví dụ `kitten icat ~/.taki/img/<id>.png`.
 - Nếu ảnh thô và vỡ thành ô vuông thì terminal chưa được nhận ra là terminal có ảnh và taki đang vẽ bản chữ. Đặt `PI_IMAGE_PROTOCOL=kitty` (hoặc `iterm2`) trước khi chạy Pi để ép dùng ảnh thật.
-
-*(Tuỳ chọn) cài lâu dài.* Docs của Pi nói thư mục local cài được bằng `pi install ./taki`. Tác giả **chưa thử** cách này.
 
 *(Tuỳ chọn) dùng từ Claude Code.* Chép skill và cho nó biết taki nằm ở đâu:
 

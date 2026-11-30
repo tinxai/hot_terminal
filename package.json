@@ -20,11 +20,11 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "^1.7.0",
     "jpeg-js": "^0.4.4",
     "pngjs": "^7.0.0"
   },
   "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.7.0",
     "@types/node": "^26.6.11",
     "@types/pngjs": "^6.0.5",
     "tsx": "^4.23.15",
@@ -45,5 +45,8 @@
   },
   "engines": {
     "node": ">=22.19.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
   }
 }

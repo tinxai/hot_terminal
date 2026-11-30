@@ -46,11 +46,19 @@ cd taki
 npm install
 ```
 
-Run Pi with taki loaded:
+Install it into Pi, so every new `pi` has `/tag`:
+
+```bash
+pi install "$PWD"        # run inside the taki folder; undo with: pi remove "$PWD"
+```
+
+Or just try it for one session without installing:
 
 ```bash
 npx pi -e ./src/adapters/pi/extension.ts
 ```
+
+If `/tag` is missing in a new Pi, taki is not installed: `pi list` should show the taki folder.
 
 *(Optional) the box-on-screenshot feature.* It needs no extra setup beyond `npm install`, which also installs its two small libraries (`pngjs`, `jpeg-js`). If you cloned taki before this feature existed, update and reload:
 
@@ -64,8 +72,6 @@ To try it, run `/tag` in Pi on a session whose latest answer comes after a scree
 - Only the newest 3 pictures of the latest turn are used, and a picture over about 2 MB is skipped. Only PNG and JPEG are read.
 - The annotated files are in `~/.taki/img/` (`<id>.png` is the full picture, `<id>.crop.png` the crop). You can open them with any viewer, for example `kitten icat ~/.taki/img/<id>.png`.
 - If the picture looks coarse and blocky, your terminal was not recognised as an image terminal and taki is drawing the text version. Set `PI_IMAGE_PROTOCOL=kitty` (or `iterm2`) before starting Pi to force real images.
-
-*(Optional) install it for good.* Pi's docs say a local folder can be installed with `pi install ./taki`. The author has **not tested** this yet.
 
 *(Optional) use it from Claude Code.* Copy the skill and tell it where taki is:
 

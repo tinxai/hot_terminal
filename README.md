@@ -86,9 +86,29 @@ Choose a cheaper model for taki with `TAKI_MODEL="provider/id"`. Set `TAKI_DEBUG
 
 ## 3. Use cases
 
+### How to use it, step by step
+
+The situation: you work in Claude Code (or Codex) in one pane. Its answer is long or full of words you do not know. You keep taki in a second Pi pane next to it.
+
+1. **Put two panes side by side.** Left: your agent. Right: Pi with taki (`pi`, after the install above).
+2. **Pick the session and tag.** In Pi type `/tag` with nothing after it. A list of your recent Claude Code / Codex / Pi sessions opens; choose the one you are working in and its answer, press Enter. taki tags that answer: each paragraph gets a colored label and a one-sentence reason (section A). taki remembers the session (the `TAKI ● LISTENING` badge shows which); `/tag pick` changes it later.
+3. **Say what you want.** From now on `/tag <wish>` works on the remembered session straight away, for example `/tag highlight the hard terms` (or *keywords*, *causes*, *decisions*). Phrases of one idea share a color, and the same idea keeps its color in the next request (sections B, E). While the badge says LISTENING you can also just type the wish without `/tag`.
+4. **Tag again after the agent answers.** Type `/tag` once more to tag its newest answer.
+5. **Click a colored phrase** you do not understand. Its sentence is redrawn in place, in green, without that phrase and with the same meaning. `✓` means a second check agrees. Click the new sentence to bring the original back (section K).
+6. **Select anything else and press Option+A** (Alt+A on Linux). Drag the mouse over any passage in Pi; Pi copies it; Option+A rewrites it without jargon, in place if it is in the highlight card, otherwise as a small card (section L).
+7. **Ask in plain words** when you need something else: *"explain the latest answer to a beginner"*, *"translate to Vietnamese"*, or `/explain` for a popup chat about a selection (section C).
+
+Good to know before you start:
+- Click and selection need Pi's default fullscreen mode. In `regular` mode use `/tag plain` and copy + Alt+A instead.
+- On a Mac, Option+A types "å" in most terminals; taki accepts that "å" as the shortcut while the input box is empty. If it does nothing, check that you selected something first (Option+A reads the clipboard).
+- Each rewrite is two small calls to the model Pi is using (section "Token use").
+- Things taki cannot do: edit the text inside Claude Code or Pi's own chat (it only redraws inside its own cards), or prove that a rewrite keeps the meaning (the `✓` is a second model's opinion).
+- If `/tag` does not exist in a new Pi, taki is not installed: run `pi install "$PWD"` inside the taki folder and check `pi list`.
+
+
 <p align="center"><img src="assets/demo.gif" alt="taki demo" width="820"></p>
 
-<p align="center"><sub>a 75-second walk through: a hard-to-read Claude Code answer, then Pi with taki tagging it; several sessions, colors that stay the same, tag with evidence, boxes on a screenshot in the same colors, how to install it. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>a 100-second walk through: a hard-to-read Claude Code answer, then Pi with taki tagging it; click a phrase to rewrite its sentence in place; select any text and press Option+A; several sessions, colors that stay the same, tag with evidence, boxes on a screenshot in the same colors, how to install it. <a href="assets/demo.mp4">Video (mp4)</a>. The cards are drawn by taki's real renderers with sample data; the model calls in the clip are scripted, not live. Regenerate with <code>npm run demo</code>.</sub></p>
 
 ### A. Skim a long answer: tags
 

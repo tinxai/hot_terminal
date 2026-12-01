@@ -86,9 +86,29 @@ Chọn model rẻ hơn cho taki bằng `TAKI_MODEL="provider/id"`. Đặt `TAKI_
 
 ## 3. Các tình huống sử dụng
 
+### Cách dùng, từng bước
+
+Tình huống: bạn làm việc trong Claude Code (hoặc Codex) ở một pane. Câu trả lời của nó dài hoặc có nhiều từ bạn chưa biết. Bạn để taki trong một pane Pi thứ hai ngay bên cạnh.
+
+1. **Đặt hai pane cạnh nhau.** Trái: agent của bạn. Phải: Pi có taki (`pi`, sau khi cài ở trên).
+2. **Chọn session và tag.** Trong Pi gõ `/tag` và không gõ gì thêm. Một danh sách các session Claude Code / Codex / Pi gần đây mở ra; chọn session bạn đang làm và câu trả lời của nó, nhấn Enter. taki tag câu trả lời đó: mỗi đoạn có một nhãn màu và một câu lý do (mục A). taki nhớ session này (huy hiệu `TAKI ● LISTENING` cho biết là session nào); `/tag pick` để đổi sau.
+3. **Nói điều bạn muốn.** Từ giờ `/tag <yêu cầu>` chạy thẳng trên session đã nhớ, ví dụ `/tag highlight the hard terms` (hoặc *keywords*, *causes*, *decisions*). Các cụm cùng một ý dùng chung một màu, và ý đó giữ màu ở lần yêu cầu sau (mục B, E). Khi huy hiệu đang LISTENING, bạn cũng có thể gõ yêu cầu thẳng mà không cần `/tag`.
+4. **Tag lại sau khi agent trả lời.** Gõ `/tag` lần nữa để tag câu trả lời mới nhất.
+5. **Bấm vào cụm tô màu** mà bạn chưa hiểu. Câu chứa nó được vẽ lại ngay tại chỗ, màu xanh, không còn cụm đó và giữ nguyên nghĩa. `✓` nghĩa là một bước kiểm tra thứ hai đồng ý. Bấm vào câu mới để trả về câu gốc (mục K).
+6. **Bôi đen chữ khác rồi bấm Option+A** (Alt+A trên Linux). Kéo chuột qua đoạn bất kỳ trong Pi; Pi tự copy; Option+A viết lại không còn thuật ngữ, ngay tại chỗ nếu đoạn nằm trong thẻ highlight, nếu không thì thành một thẻ nhỏ (mục L).
+7. **Hỏi bằng lời thường** khi cần việc khác: *"explain the latest answer to a beginner"*, *"translate to Vietnamese"*, hoặc `/explain` để mở popup chat về đoạn đã chọn (mục C).
+
+Cần biết trước khi bắt đầu:
+- Click và bôi đen cần chế độ fullscreen mặc định của Pi. Ở chế độ `regular` dùng `/tag plain` và copy + Alt+A.
+- Trên Mac, Option+A gõ ra "å" ở hầu hết terminal; taki nhận "å" đó làm phím tắt khi ô nhập đang trống. Nếu không có gì xảy ra, kiểm tra bạn đã bôi đen chưa (Option+A đọc clipboard).
+- Mỗi lần viết lại là hai lượt gọi nhỏ tới model mà Pi đang dùng (mục "Token").
+- taki không làm được: sửa chữ trong chat của Claude Code hay của Pi (chỉ vẽ lại trong thẻ của chính nó), hay chứng minh bản viết lại giữ đúng nghĩa (`✓` là ý kiến của một model thứ hai).
+- Nếu Pi mới không có `/tag` thì taki chưa được cài: chạy `pi install "$PWD"` trong thư mục taki rồi kiểm tra `pi list`.
+
+
 <p align="center"><img src="assets/demo.gif" alt="Demo taki" width="820"></p>
 
-<p align="center"><sub>Clip 75 giây: một câu trả lời khó đọc của Claude Code, rồi mở Pi dùng taki để tag; nhiều phiên, màu giữ nguyên, tag kèm bằng chứng, khung trên ảnh chụp cùng màu, cách cài. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
+<p align="center"><sub>Clip 100 giây: một câu trả lời khó đọc của Claude Code, rồi mở Pi dùng taki để tag; bấm vào một cụm để viết lại câu tại chỗ; bôi đen chữ bất kỳ rồi bấm Option+A; nhiều phiên, màu giữ nguyên, tag kèm bằng chứng, khung trên ảnh chụp cùng màu, cách cài. <a href="assets/demo.mp4">Video (mp4)</a>. Các thẻ do chính renderer của taki vẽ với dữ liệu mẫu; lời gọi model trong clip là dựng sẵn, không chạy thật. Tạo lại bằng <code>npm run demo</code>.</sub></p>
 
 ### A. Lướt nhanh câu trả lời dài: tag
 

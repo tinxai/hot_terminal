@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spansFor, toPlain } from "../src/core/actions.ts";
-import { highlightCard, NUM, paint, tagCard } from "../src/adapters/pi/render.ts";
+import { clearSwap, highlightCard, NUM, paint, setSwap, tagCard } from "../src/adapters/pi/render.ts";
 import { type Overlay, render, svgFromLines, theme } from "./lib.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -229,6 +229,74 @@ frames.push({ lines: screen(CS3, [], badges.one, ""), dur: 1.4 });
 type(CS3, [], badges.one, "/tag", 1, 0.1);
 frames.push({ lines: screen(CS3, [], badges.work("TAGGING"), ""), dur: 0.8 });
 frames.push({ lines: screen(CS3, tagStory, badges.one, ""), dur: 6 });
+
+// ----- K and L: rewrite a sentence in place, by click or by selection -----
+
+const pK = toPlain(
+	"Prompt caching stores a reusable static prefix of a prompt so it does not need to be processed from scratch each time. A cache hit occurs when a new request begins with the same cached prefix, reducing latency and cost. The cached data remains available only for a limited TTL (time to live) before it expires.",
+);
+const gK = [
+	{ label: "Cache", meaning: "the saved copy of the prompt start", terms: ["Prompt caching", "cache hit", "cached prefix"], color: 0 },
+	{ label: "Prefix", meaning: "the unchanged beginning of the prompt", terms: ["static prefix"], color: 1 },
+	{ label: "Time", meaning: "how long the copy is kept", terms: ["TTL (time to live)"], color: 3 },
+];
+const sK = spansFor(pK, gK);
+const cardK = () => render(highlightCard({ instruction: "highlight the hard terms", source: src, plain: pK, groups: gK, spans: sK }, theme, () => {}), COLS);
+const sent = (needle: string): [number, number] => {
+	const a = pK.indexOf(needle);
+	return [a, a + needle.length];
+};
+const K1 = "Hard to read?  Click a colored phrase: its sentence is rewritten right there";
+const L1 = "Any other text: select it, press Option+A (Alt+A). Same rewrite, in place";
+const hint = (txt: string) => ["", `   ${theme.fg("accent", "☛")} ${theme.fg("muted", txt)}`];
+
+type(K1, [], badges.one, "highlight the hard terms", 3, 0.05);
+frames.push({ lines: screen(K1, [], badges.work("HIGHLIGHT"), ""), dur: 0.8 });
+frames.push({ lines: screen(K1, [...cardK(), ...hint("click “TTL (time to live)”")], badges.one, ""), dur: 3.8 });
+{
+	const orig = "The cached data remains available only for a limited TTL (time to live) before it expires.";
+	const [a, b] = sent(orig);
+	setSwap(pK, { start: a, end: b, original: orig, text: orig, state: "busy", note: "" });
+	frames.push({ lines: screen(K1, [...cardK(), ...hint("model is rewriting that sentence…")], badges.work("PLAIN"), ""), dur: 1.2 });
+	setSwap(pK, { start: a, end: b, original: orig, text: "The cached data remains available only for a limited amount of time before it expires.", state: "same", note: "" });
+	frames.push({ lines: screen(K1, [...cardK(), ...hint("same sentence, no jargon · ✓ = a second check says the meaning is kept · click it to undo")], badges.one, ""), dur: 6 });
+	clearSwap(pK, a);
+}
+
+// L: a selection of any text (shown inverted), then the result in place
+{
+	const picked = "A cache hit occurs when a new request begins with the same cached prefix, reducing latency and cost.";
+	const [a, b] = sent(picked);
+	const wrapAt = (text: string, w: number) => {
+		const out: string[] = [];
+		let line = "";
+		for (const word of text.split(" ")) {
+			if ((line + " " + word).trim().length > w) (out.push(line), (line = word));
+			else line = (line + " " + word).trim();
+		}
+		return line ? [...out, line] : out;
+	};
+	const rows: string[] = [];
+	{
+		let cursor = 0;
+		for (const l of wrapAt(pK, COLS - 6)) {
+			const start = pK.indexOf(l, cursor);
+			cursor = start + l.length;
+			const lo = Math.max(a, start) - start;
+			const hi = Math.min(b, start + l.length) - start;
+			rows.push("  " + (hi > lo ? l.slice(0, lo) + "\x1b[48;5;24m\x1b[38;5;255m" + l.slice(lo, hi) + "\x1b[0m" + l.slice(hi) : l));
+		}
+	}
+	const answer = [theme.fg("dim", "── Pi's own answer, or any text on screen ──"), ...rows];
+	type(L1, [], badges.one, "", 1, 0.1);
+	frames.push({ lines: screen(L1, [...answer, ...hint("drag the mouse over any passage (Pi copies it as you let go)")], badges.one, ""), dur: 3.6 });
+	frames.push({ lines: screen(L1, [...answer, ...hint("now press Option+A  (Alt+A on Linux)")], badges.work("PLAIN"), ""), dur: 1.6 });
+	setSwap(pK, { start: a, end: b, original: picked, text: picked, state: "busy", note: "" });
+	frames.push({ lines: screen(L1, [...cardK(), ...hint("rewriting the selection…")], badges.work("PLAIN"), ""), dur: 1 });
+	setSwap(pK, { start: a, end: b, original: picked, text: "When a new request starts with the same saved beginning, the answer comes back faster and cheaper.", state: "same", note: "" });
+	frames.push({ lines: screen(L1, [...cardK(), ...hint("the selected sentence is replaced in place · ✓ meaning kept · click it to undo")], badges.one, ""), dur: 6.5 });
+	clearSwap(pK, a);
+}
 
 frames.push({ lines: screen(C1, [], badges.none, ""), dur: 1.4 });
 type(C1, [], badges.none, "/tag add");

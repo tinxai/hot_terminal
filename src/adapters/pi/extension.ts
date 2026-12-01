@@ -22,7 +22,7 @@ import * as path from "node:path";
 import type { UserMessage } from "@earendil-works/pi-ai";
 import { type ExtensionAPI, type ExtensionContext, getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import { CURSOR_MARKER, type Focusable, matchesKey, Text, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { EXPLAIN_SYSTEM, explainPrompt, highlightText, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
+import { EXPLAIN_SYSTEM, explainPrompt, highlightText, plainSentence, sentenceAround, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
 import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
 import { annotateShots, itemsFromGroups, itemsFromTags } from "../../core/annotate.ts";
 import { readSteps } from "../../core/steps.ts";
@@ -395,6 +395,24 @@ export default function (pi: ExtensionAPI) {
 
 	const showSticky = (ctx: ExtensionContext) => setBadge(ctx, sticky ? { kind: "ready" } : { kind: "none" });
 
+	let lastHl: HighlightCardData | undefined;
+	let plainBusy = false;
+	/** A phrase was clicked (or picked): show its sentence rewritten without it, and say whether the meaning was kept. */
+	async function plainFlow(ctx: ExtensionContext | undefined, term: string, sentence: string, plain: string) {
+		if (!ctx || plainBusy) return;
+		plainBusy = true;
+		try {
+			const r = await withBusy(ctx, "plain", () => plainSentence(completer(ctx), plain, term, sentence));
+			const verdict = !r.rewrite ? `⚠ cannot say it without "${term}": ${r.note}` : r.same ? "✓ same meaning" : `⚠ meaning may differ: ${r.note}`;
+			const text = [`**${term}**`, "", `> ${r.original}`, "", r.rewrite || "_(no plain version)_", "", verdict].join("\n");
+			pi.appendEntry<TextCardData>("taki-text", { action: `plain: ${term}`, text });
+		} catch (e: any) {
+			ctx.ui.notify(`plain failed: ${String(e?.message ?? e)}`, "error");
+		} finally {
+			plainBusy = false;
+		}
+	}
+
 	/** Show WORKING while fn runs, then READY again (or ERROR). */
 	async function withBusy<T>(ctx: ExtensionContext, what: string, fn: () => Promise<T>): Promise<T> {
 		setBadge(ctx, { kind: "working", what });
@@ -416,7 +434,7 @@ export default function (pi: ExtensionAPI) {
 	pi.on("session_shutdown", async () => stopInbox());
 
 	pi.registerEntryRenderer<CardData>("taki-card", (entry, _opts, theme) => tagCard(entry.data, theme));
-	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme));
+	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme, (term, sentence, plain) => void plainFlow(lastCtx, term, sentence, plain)));
 	pi.registerEntryRenderer<TextCardData>("taki-text", (entry, _opts, theme) => textCard(entry.data, theme, getMarkdownTheme()));
 
 	async function tagAndAppend(ctx: ExtensionContext, text: string, source?: Source, session?: Session) {
@@ -511,7 +529,10 @@ export default function (pi: ExtensionAPI) {
 				} catch (e: any) {
 					log(`annotate failed: ${e?.message ?? e}`);
 				}
-				if (h.groups.length) pi.appendEntry<HighlightCardData>("taki-highlight", { instruction, plain: h.plain, groups: h.groups, spans: h.spans, source, shots });
+				if (h.groups.length) {
+					lastHl = { instruction, plain: h.plain, groups: h.groups, spans: h.spans, source, shots };
+					pi.appendEntry<HighlightCardData>("taki-highlight", lastHl);
+				}
 				else ctx.ui.notify("Nothing to highlight for that request", "info");
 			} else {
 				const ans = await withBusy(ctx, instruction.slice(0, 24) || "working", () => runFreeform(completer(ctx), msgs, instruction, { glossary: mem.glossary }));
@@ -646,6 +667,16 @@ export default function (pi: ExtensionAPI) {
 			if (/^all\b/i.test(instruction)) {
 				if (!sticky) return ctx.ui.notify("No session yet: /tag add", "error");
 				return runGroup(ctx, instruction.replace(/^all\b\s*/i, ""));
+			}
+			const plainCmd = instruction.match(/^plain\b\s*(.*)$/i);
+			if (plainCmd) {
+				if (!lastHl) return ctx.ui.notify("Highlight something first, then /tag plain", "error");
+				const terms = [...new Set(lastHl.spans.map((sp) => lastHl!.plain.slice(sp.start, sp.end)))];
+				const want = plainCmd[1]!.trim();
+				const term = terms.find((t) => t.toLowerCase() === want.toLowerCase()) ?? (want ? terms.find((t) => t.toLowerCase().includes(want.toLowerCase())) : undefined) ?? (want ? undefined : await ctx.ui.select("Which phrase, without it?", terms));
+				if (!term) return want ? ctx.ui.notify(`"${want}" is not highlighted. Highlighted: ${terms.join(", ")}`, "error") : undefined;
+				const sp = lastHl.spans.find((x) => lastHl!.plain.slice(x.start, x.end) === term)!;
+				return plainFlow(ctx, term, sentenceAround(lastHl.plain, sp.start), lastHl.plain);
 			}
 			if (/^terms$/i.test(instruction)) return ctx.ui.notify(mem.glossary.length ? `Already explained: ${mem.glossary.join(", ")}` : "No terms explained yet", "info");
 			const know = instruction.match(/^know\s+(.+)/i);

@@ -320,6 +320,55 @@ export async function highlightText(
 	return { plain, groups, spans: spansFor(plain, groups) };
 }
 
+// ---------- plain: click a jargon phrase, get its sentence back without it ----------
+
+/** The sentence that contains the character at `offset` (sentences end at . ! ? or a line break). */
+export function sentenceAround(plain: string, offset: number): string {
+	let a = offset;
+	while (a > 0 && !/[.!?。]\s|\n/.test(plain.slice(a - 2, a)) && plain[a - 1] !== "\n") a--;
+	let b = offset;
+	while (b < plain.length && !/[.!?。]/.test(plain[b]!) && plain[b] !== "\n") b++;
+	return plain.slice(a, Math.min(plain.length, b + 1)).trim();
+}
+
+export const PLAIN_SYSTEM = `You rewrite one sentence so that it no longer contains a given term (jargon) and still means the same.
+The context is only there to help you understand; do not rewrite it.
+Rules:
+- Do not use the term, and do not swap it for another term that is just as technical. Say the idea in plain everyday words, inside the sentence. The sentence may get longer.
+- Keep every fact, number and name that is not the term. Do not add new claims.
+- Same language as the sentence.
+- If the sentence cannot keep its meaning without the term, reply exactly: CANNOT: <short reason>
+Otherwise reply with the rewritten sentence only.`;
+
+export const SAME_SYSTEM = `Do the two sentences claim the same thing? Differences in wording are fine; a lost, added or changed fact is not.
+Reply with JSON only: {"same":true|false,"why":"short reason"}`;
+
+export interface PlainResult {
+	term: string;
+	original: string;
+	/** Empty when the sentence could not be rewritten without losing meaning. */
+	rewrite: string;
+	/** Did a second check agree the meaning is kept? undefined when there was no rewrite. */
+	same?: boolean;
+	note: string;
+}
+
+export async function plainSentence(complete: Complete, plain: string, term: string, sentence: string, signal?: AbortSignal): Promise<PlainResult> {
+	const raw = (await complete(PLAIN_SYSTEM, `Term to remove: ${term}\n\nContext:\n"""\n${plain.slice(0, 3000)}\n"""\n\nSentence to rewrite:\n${sentence}`, signal)).trim().replace(/^["“]|["”]$/g, "");
+	if (!raw || /^CANNOT\b/i.test(raw)) return { term, original: sentence, rewrite: "", note: raw.replace(/^CANNOT:?\s*/i, "") || "no rewrite" };
+	let same = true;
+	let note = "";
+	try {
+		const j = JSON.parse(((await complete(SAME_SYSTEM, `A: ${sentence}\nB: ${raw}`, signal)).match(/\{[\s\S]*\}/) ?? [""])[0]);
+		same = j?.same !== false;
+		note = String(j?.why ?? "").slice(0, 200);
+	} catch {
+		same = false;
+		note = "meaning check unreadable";
+	}
+	return { term, original: sentence, rewrite: raw, same, note };
+}
+
 export function wantsHighlight(instruction: string): boolean {
 	return /highlight|tô\s*(màu|sáng)|đánh dấu|bôi\s*(màu|sáng)|từ khoá|từ khóa|keyword/i.test(instruction);
 }

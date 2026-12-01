@@ -1,8 +1,8 @@
 /** Card rendering for the Pi adapter. Pure functions of (data, theme), so they can also be rendered outside Pi (README images). */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Box, getCapabilities, Image, Markdown, Text } from "@earendil-works/pi-tui";
-import type { HlGroup, Span } from "../../core/actions.ts";
+import { Box, type Component, getCapabilities, Image, Markdown, Text, type TuiMouseEvent, type TuiMouseEventResult, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { type HlGroup, sentenceAround, type Span } from "../../core/actions.ts";
 import { halfBlocks, type Placed } from "../../core/annotate.ts";
 import type { Kind, Shot, Source, Tag } from "../../core/types.ts";
 
@@ -61,6 +61,59 @@ export function paintedText(plain: string, spans: Span[]): string {
 	return out + plain.slice(pos);
 }
 
+
+/** Which highlighted span is under the pointer, given the card's text wrapped to `width` columns; x, y are local to the text. */
+export function spanAt(plain: string, spans: Span[], width: number, x: number, y: number): Span | undefined {
+	const lines = wrapTextWithAnsi(plain, Math.max(1, width));
+	let cursor = 0;
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i]!;
+		const trimmed = line.trim();
+		if (!trimmed) continue;
+		const start = plain.indexOf(trimmed, cursor);
+		if (start < 0) continue;
+		cursor = start + trimmed.length;
+		if (i !== y) continue;
+		let col = line.length - line.trimStart().length;
+		for (let k = 0; k < trimmed.length; k++) {
+			col += visibleWidth(trimmed[k]!);
+			if (x < col) return spans.find((sp) => start + k >= sp.start && start + k < sp.end);
+		}
+		return undefined;
+	}
+	return undefined;
+}
+
+export type TermClick = (term: string, sentence: string, plain: string) => void;
+
+/** The highlighted passage; a left click on a colored phrase reports the phrase and its sentence. */
+class ClickableText implements Component {
+	private readonly text: Text;
+	private readonly plain: string;
+	private readonly spans: Span[];
+	private readonly onTerm: TermClick | undefined;
+	private width = 80;
+	constructor(plain: string, spans: Span[], onTerm: TermClick | undefined) {
+		this.plain = plain;
+		this.spans = spans;
+		this.onTerm = onTerm;
+		this.text = new Text(paintedText(plain, spans), 0, 0);
+	}
+	render(width: number): readonly string[] {
+		this.width = width;
+		return this.text.render(width);
+	}
+	handleMouse(e: TuiMouseEvent): TuiMouseEventResult | undefined {
+		if (!this.onTerm || e.type !== "click" || e.button !== "left") return undefined;
+		const sp = spanAt(this.plain, this.spans, this.width, e.x, e.y);
+		if (!sp) return undefined;
+		this.onTerm(this.plain.slice(sp.start, sp.end), sentenceAround(this.plain, sp.start), this.plain);
+		return { handled: true, render: true };
+	}
+	invalidate() {
+		this.text.invalidate();
+	}
+}
 
 // ---------- cards ----------
 
@@ -126,7 +179,7 @@ export function tagCard(data: CardData | undefined, theme: unknown): Box {
 	return box;
 }
 
-export function highlightCard(d: HighlightCardData | undefined, theme: unknown): Box {
+export function highlightCard(d: HighlightCardData | undefined, theme: unknown, onTerm?: TermClick): Box {
 	const t = theme as any;
 	const box = new Box(1, 0);
 	box.addChild(header(t, "taki · highlight", d?.source));
@@ -136,7 +189,8 @@ export function highlightCard(d: HighlightCardData | undefined, theme: unknown):
 		box.addChild(new Text(`${paint(c, ` ${NUM[c] ?? c + 1} ${g.label} `)} ${t.fg("muted", g.meaning)}`, 0, 0));
 	}
 	box.addChild(new Text("", 0, 0));
-	box.addChild(new Text(paintedText(d?.plain ?? "", d?.spans ?? []), 0, 0));
+	box.addChild(new ClickableText(d?.plain ?? "", d?.spans ?? [], onTerm));
+	if (onTerm) box.addChild(new Text(t.fg("dim", "click a colored phrase to see its sentence without it · or /tag plain"), 0, 0));
 	addShots(box, t, d?.shots);
 	return box;
 }

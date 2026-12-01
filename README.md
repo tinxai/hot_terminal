@@ -171,6 +171,26 @@ Here the groups "Password error" (blue) and "Forgot password" (green) are boxed 
 
 Say *"use pi to highlight the keywords in the last answer"*. The skill drops a request into `~/.taki/inbox`; Pi picks it up and shows the result in its pane.
 
+### K. Click a phrase, get its sentence without the jargon
+
+In a highlight card, click a colored phrase (left click, in Pi's default fullscreen mode). taki shows the sentence that contains it, rewritten in plain words without that phrase, and a second model call checks that the meaning is kept:
+
+```
+TTL (time to live)
+> The cached data remains available only for a limited TTL (time to live) before it expires.
+
+The cached data remains available only for a limited period before it expires.
+
+✓ same meaning
+```
+
+If the sentence cannot keep its meaning without the phrase, you get `⚠ cannot say it without "…"` and the reason; if the check disagrees you get `⚠ meaning may differ`. Nothing is hidden: the original sentence is always shown above the new one.
+
+- No mouse (Pi's `regular` mode, or a terminal that does not send clicks): `/tag plain` opens a list of the highlighted phrases, `/tag plain cache hit` picks one directly (part of the phrase is enough).
+- It uses the latest highlight card, so run `/tag highlight …` first. Every click is two small model calls.
+- The rewrite is the model's own; the check is a second opinion from the same kind of model, not a proof.
+- Idea suggested by a professor.
+
 ### Commands (inside Pi)
 
 | Command | Does |
@@ -180,6 +200,7 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 | `/tag pick` | switch session |
 | `/tag here …` | use this Pi session instead |
 | `/tag add` · `/tag drop` · `/tag solo` · `/tag all …` | read several sessions at once (see G) |
+| `/tag plain [phrase]` | a highlighted phrase's sentence without the jargon (see K) |
 | `/tag terms` · `/tag know …` · `/tag forget …` | the list of jargon already explained (see F) |
 | `/tag on` · `/tag off` | listening: plain text goes to taki, or back to Pi (`!` at the start always goes to Pi) |
 | `/explain [text]` | popup chat about selected text (copy it first) |

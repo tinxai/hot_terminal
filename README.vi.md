@@ -171,6 +171,26 @@ Highlight cũng vậy. Các cụm của một ý dùng chung màu trong chữ (n
 
 Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*. Skill thả một yêu cầu vào `~/.taki/inbox`, Pi nhặt lên và hiện kết quả ở pane của nó.
 
+### K. Bấm vào một cụm từ, nhận lại câu không còn thuật ngữ
+
+Trong thẻ highlight, bấm chuột trái vào một cụm đã tô màu (ở chế độ fullscreen mặc định của Pi). taki hiện câu chứa cụm đó, viết lại bằng từ thường, không còn cụm ấy, rồi gọi model lần hai để kiểm tra nghĩa có được giữ không:
+
+```
+TTL (time to live)
+> The cached data remains available only for a limited TTL (time to live) before it expires.
+
+The cached data remains available only for a limited period before it expires.
+
+✓ same meaning
+```
+
+Nếu câu không giữ được nghĩa khi bỏ cụm đó, bạn thấy `⚠ cannot say it without "…"` kèm lý do; nếu bước kiểm tra không đồng ý, bạn thấy `⚠ meaning may differ`. Không giấu gì: câu gốc luôn hiện ngay trên câu mới.
+
+- Không dùng chuột (chế độ `regular` của Pi, hoặc terminal không gửi click): `/tag plain` mở danh sách các cụm đã tô, `/tag plain cache hit` chọn thẳng (gõ một phần của cụm là đủ).
+- Nó dùng thẻ highlight gần nhất, nên chạy `/tag highlight …` trước. Mỗi lần bấm tốn hai lượt gọi model nhỏ.
+- Bản viết lại là của model; bước kiểm tra là ý kiến thứ hai của cùng loại model, không phải chứng minh.
+- Ý tưởng do một giáo sư gợi ý.
+
 ### Lệnh (trong Pi)
 
 | Lệnh | Tác dụng |
@@ -180,6 +200,7 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 | `/tag pick` | đổi phiên |
 | `/tag here …` | dùng phiên Pi hiện tại |
 | `/tag add` · `/tag drop` · `/tag solo` · `/tag all …` | đọc nhiều phiên cùng lúc (xem G) |
+| `/tag plain [cụm]` | câu chứa cụm đã tô, viết lại không còn thuật ngữ (xem K) |
 | `/tag terms` · `/tag know …` · `/tag forget …` | danh sách thuật ngữ đã giải thích (xem F) |
 | `/tag on` · `/tag off` | chế độ nghe: chữ gõ thường đi vào taki, hoặc quay lại Pi (bắt đầu bằng `!` luôn đi vào Pi) |
 | `/explain [chữ]` | popup chat về đoạn đã chọn (copy trước) |

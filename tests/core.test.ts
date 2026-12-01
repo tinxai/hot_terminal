@@ -162,3 +162,33 @@ fs.writeFileSync(cf, [
 const ist = readSteps({ agent: "claude", id: "c", path: cf, cwd: "/x", mtimeMs: 0 });
 check("image read from a Claude tool result", ist.length === 1 && ist[0]!.kind === "read" && ist[0]!.image?.data === shot.data);
 fs.rmSync(tdir, { recursive: true, force: true });
+
+// ----- plain: click a phrase, get its sentence without it -----
+import { plainSentence, sentenceAround } from "../src/core/actions.ts";
+import { spanAt } from "../src/adapters/pi/render.ts";
+{
+	const pl = toPlain("Caching saves money. A cache miss is billed at the full price. Check the hit rate.");
+	const at = pl.indexOf("cache miss");
+	check("sentenceAround: middle sentence", sentenceAround(pl, at) === "A cache miss is billed at the full price.");
+	check("sentenceAround: first sentence", sentenceAround(pl, 3) === "Caching saves money.");
+	check("sentenceAround: last sentence", sentenceAround(pl, pl.length - 3) === "Check the hit rate.");
+	const sp = spansFor(pl, [{ label: "Miss", meaning: "m", terms: ["cache miss", "hit rate"], color: 0 }]);
+	const w = 50;
+	// find the row and column of "cache miss" by wrapping the same way
+	const rows = (await import("@earendil-works/pi-tui")).wrapTextWithAnsi(pl, w);
+	const row = rows.findIndex((r) => r.includes("cache miss"));
+	const col = rows[row]!.indexOf("cache miss") + 2;
+	const hit = spanAt(pl, sp, w, col, row);
+	check("spanAt finds the phrase under the pointer", !!hit && pl.slice(hit.start, hit.end) === "cache miss");
+	check("spanAt: plain text is not a hit", spanAt(pl, sp, w, 0, 0) === undefined);
+	check("spanAt: past the end of the line is not a hit", spanAt(pl, sp, w, 200, row) === undefined);
+	const answers = ["Using the saved copy fails, so you pay the full price.", '{"same":true,"why":"same facts"}'];
+	const seen: string[] = [];
+	const r = await plainSentence(async (sys, user) => (seen.push(user), answers.shift()!), pl, "cache miss", "A cache miss is billed at the full price.");
+	check("plainSentence returns rewrite and a same-meaning check", r.rewrite.startsWith("Using the saved copy") && r.same === true && seen.length === 2 && /Term to remove: cache miss/.test(seen[0]!));
+	const bad = await plainSentence(async () => "CANNOT: the term is the whole point", pl, "cache miss", "A cache miss is billed.");
+	check("plainSentence passes on CANNOT", bad.rewrite === "" && /whole point/.test(bad.note));
+	const diff = ["Something else entirely.", '{"same":false,"why":"dropped the price"}'];
+	const d = await plainSentence(async () => diff.shift()!, pl, "cache miss", "x.");
+	check("plainSentence reports a differing meaning", d.same === false && /price/.test(d.note));
+}

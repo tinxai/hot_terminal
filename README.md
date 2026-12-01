@@ -188,14 +188,22 @@ If the sentence cannot keep its meaning without the phrase, the original stays a
 - The rewrite is the model's own; the check is a second opinion from the same kind of model, not a proof.
 - Idea suggested by a professor.
 
-### L. Select any text and ask about it
+### L. Select any passage: it is rewritten without the jargon
 
-This is separate from highlighting: highlight picks phrases for you, selecting is you picking anything. Drag the mouse over any text in Pi (an answer, a taki card, a tool output); Pi copies it to your clipboard when you let go (Pi's default `fullscreenCopyOnSelect`). Then press **Alt+A** (on a Mac that is **Option+A**; taki also accepts the "å" it types, but only while the input box is empty). A popup chat opens about exactly that text, with the latest answer as context, and you can keep asking follow-up questions.
+This works on **any text you select**, not only the phrases highlighting picked (K is the click on highlighted phrases; L is your own selection). Drag the mouse over a passage; Pi copies it to your clipboard when you let go (Pi's default `fullscreenCopyOnSelect`). Then press **Alt+A** (on a Mac **Option+A**; taki also accepts the "å" it types, but only while the input box is empty). Every jargon or technical term in that passage is said in plain words, keeping the meaning, and a second model call checks it (`✓`).
 
-- Pi has to be in fullscreen mode for mouse selection (the default). In `regular` mode select with your terminal as usual, copy, then press Alt+A or run `/explain`: both read the clipboard.
+- If the passage is inside the latest highlight card, it is redrawn **in place**, exactly like K, and you click it to undo. Selecting across wrapped lines works.
+- If it comes from anywhere else (Pi's own answer, a tool output), Pi owns that text and extensions cannot edit it, so taki adds a small card with the original and the plain version.
+- Want a conversation about the selection instead? `/explain` opens a popup chat about the clipboard text, with the latest answer as context.
+- Pi has to be in fullscreen mode for mouse selection (the default). In `regular` mode select with your terminal as usual, copy, then press Alt+A.
 - Extensions do not receive mouse events in Pi, so taki cannot show a hint right after you select; you press Alt+A yourself.
-- Alt+A and `/explain` read whatever is on your clipboard at that moment, and send it to the model only when you ask.
-- Dragging over a colored phrase just selects text. Only a plain click on a colored phrase triggers K.
+- Alt+A reads whatever is on your clipboard at that moment and sends it to the model only when you press it.
+- A selection that starts or ends mid-sentence is rewritten as it is, so the join with the text around it can read a little oddly.
+- Cost: each rewrite is two small calls to your model (see "Token use" below).
+
+### Token use
+
+Rewriting (K and L) and everything else taki does call the model Pi is currently using, through your own Pi login, the same as asking Pi directly. Each rewrite is two short calls: the rewrite and the meaning check. They are separate from your Pi conversation, so they do not enter its context, and Pi's footer counters did not change in my tests. They are still billed or counted by your provider. Set `TAKI_MODEL="provider/id"` to use a cheaper model for taki.
 
 ### Commands (inside Pi)
 
@@ -209,7 +217,8 @@ This is separate from highlighting: highlight picks phrases for you, selecting i
 | `/tag plain [phrase]` | a highlighted phrase's sentence without the jargon (see K) |
 | `/tag terms` · `/tag know …` · `/tag forget …` | the list of jargon already explained (see F) |
 | `/tag on` · `/tag off` | listening: plain text goes to taki, or back to Pi (`!` at the start always goes to Pi) |
-| `/explain [text]` · **Alt+A** | popup chat about the text you selected (see L) |
+| **Alt+A** (Mac: Option+A) | rewrite the text you selected without its jargon (see L) |
+| `/explain [text]` | popup chat about the selected or copied text |
 | `/tags` | toggle automatic tags on Pi's own answers; `/tags now` tags the last one |
 | `Alt+T` | open the prompt box *(not tested; your terminal must send the Alt key)* |
 

@@ -781,6 +781,49 @@ export default function (pi: ExtensionAPI) {
 		handler: async (ctx) => tagFlow(ctx, "", false),
 	});
 
+	/**
+	 * Rewrite any selected passage without its jargon. When the passage is inside the latest highlight card it is replaced right there
+	 * (click it to undo); text from anywhere else cannot be edited in place (Pi owns its chat), so the result is added as a card.
+	 */
+	async function rewriteSelection(ctx: ExtensionContext, selected: string) {
+		let selection = selected;
+		if (plainBusy) return;
+		const hl = lastHl;
+		// the selection may have line breaks where Pi wrapped the text, so match word by word
+		const words = selection.split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+		const found = hl && words.length ? new RegExp(words.join("\\s+")).exec(hl.plain) : null;
+		const at = found ? found.index : -1;
+		if (found) selection = found[0];
+		const context = hl && at >= 0 ? hl.plain : (ownLastAssistantText(ctx) ?? lastTagged ?? "");
+		const ALL = "every jargon or technical term";
+		plainBusy = true;
+		try {
+			if (hl && at >= 0) {
+				const end = at + selection.length;
+				for (const x of swapsOf(hl.plain)) if (x.start < end && x.end > at) clearSwap(hl.plain, x.start);
+				setSwap(hl.plain, { start: at, end, original: selection, text: selection, state: "busy", note: "" });
+				try {
+					const r = await withBusy(ctx, "plain", () => plainSentence(completer(ctx), context, ALL, selection));
+					const kept = { start: at, end, original: selection };
+					if (!r.rewrite) setSwap(hl.plain, { ...kept, text: `${selection} ⚠ cannot rewrite it: ${r.note}`, state: "cannot", note: r.note });
+					else if (r.same) setSwap(hl.plain, { ...kept, text: r.rewrite, state: "same", note: r.note });
+					else setSwap(hl.plain, { ...kept, text: `${r.rewrite} ⚠ meaning may differ: ${r.note}`, state: "differs", note: r.note });
+				} catch (e: any) {
+					clearSwap(hl.plain, at);
+					throw e;
+				}
+				return;
+			}
+			const r = await withBusy(ctx, "plain", () => plainSentence(completer(ctx), context, ALL, selection));
+			const verdict = !r.rewrite ? `⚠ cannot rewrite it: ${r.note}` : r.same ? "✓ same meaning" : `⚠ meaning may differ: ${r.note}`;
+			pi.appendEntry<TextCardData>("taki-text", { action: "plain: selected text", text: [`> ${selection}`, "", r.rewrite || "_(no plain version)_", "", verdict].join("\n") });
+		} catch (e: any) {
+			ctx.ui.notify(`plain failed: ${String(e?.message ?? e)}`, "error");
+		} finally {
+			plainBusy = false;
+		}
+	}
+
 	/** Popup chat about any piece of text (not only highlighted phrases). */
 	async function askAbout(ctx: ExtensionContext, selection: string) {
 		const answerContext = ownLastAssistantText(ctx) ?? lastTagged ?? "";
@@ -802,11 +845,11 @@ export default function (pi: ExtensionAPI) {
 	// Select any text with the mouse (Pi copies it to the clipboard on release), then press alt+a to ask about it.
 	// Extensions do not see mouse events (Pi handles them first), so there is no automatic hint after selecting.
 	pi.registerShortcut("alt+a", {
-		description: "taki: ask about the text you just selected (or copied). On a Mac: Option+A",
+		description: "taki: rewrite the text you just selected (or copied) without its jargon. On a Mac: Option+A",
 		handler: async (ctx) => {
 			const selection = readClipboard();
 			if (!selection) return ctx.ui.notify("Select some text with the mouse first", "info");
-			await askAbout(ctx, selection);
+			await rewriteSelection(ctx, selection);
 		},
 	});
 	// On a Mac, Option+A types "å" instead of sending Alt, unless the terminal is set to "Option as Meta". Treat that "å" as the shortcut,
@@ -819,7 +862,7 @@ export default function (pi: ExtensionAPI) {
 			if (data !== "å" || ctx.ui.getEditorText().trim()) return undefined;
 			const selection = readClipboard();
 			if (!selection) return undefined;
-			void askAbout(ctx, selection);
+			void rewriteSelection(ctx, selection);
 			return { consume: true };
 		});
 	});

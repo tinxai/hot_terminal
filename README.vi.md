@@ -188,14 +188,22 @@ Nếu câu không giữ được nghĩa khi bỏ cụm đó, câu gốc được
 - Bản viết lại là của model; bước kiểm tra là ý kiến thứ hai của cùng loại model, không phải chứng minh.
 - Ý tưởng do một giáo sư gợi ý.
 
-### L. Bôi đen bất kỳ đoạn nào để hỏi
+### L. Bôi đen bất kỳ đoạn nào: nó được viết lại không còn thuật ngữ
 
-Tách bạch với highlight: highlight là taki chọn cụm giúp bạn, còn bôi đen là bạn tự chọn bất cứ đoạn nào. Kéo chuột qua đoạn text trong Pi (câu trả lời, thẻ của taki, output của tool); khi nhả chuột Pi tự copy vào clipboard (mặc định `fullscreenCopyOnSelect` của Pi). Rồi bấm **Alt+A** (trên Mac là **Option+A**; taki cũng nhận ký tự "å" mà phím này gõ ra, nhưng chỉ khi ô nhập đang trống). Cửa sổ chat mở ra về đúng đoạn đó, lấy câu trả lời gần nhất làm ngữ cảnh, và bạn hỏi tiếp được.
+Chạy trên **bất kỳ đoạn nào bạn bôi đen**, không chỉ các cụm highlight chọn (K là click vào cụm đã tô; L là bạn tự chọn). Kéo chuột qua một đoạn; khi nhả chuột Pi tự copy vào clipboard (mặc định `fullscreenCopyOnSelect` của Pi). Rồi bấm **Alt+A** (trên Mac là **Option+A**; taki cũng nhận ký tự "å" mà phím này gõ ra, nhưng chỉ khi ô nhập đang trống). Mọi thuật ngữ trong đoạn được nói lại bằng từ thường, giữ nguyên nghĩa, và một lượt gọi model thứ hai kiểm tra (`✓`).
 
-- Pi phải ở chế độ fullscreen thì mới bôi đen bằng chuột (mặc định). Ở chế độ `regular`, bôi đen bằng terminal như thường, copy, rồi bấm Alt+A hoặc gõ `/explain`: cả hai đều đọc clipboard.
+- Nếu đoạn nằm trong thẻ highlight gần nhất, nó được vẽ lại **ngay tại chỗ**, giống hệt K, và bấm vào để hoàn tác. Chọn qua nhiều dòng bị ngắt vẫn được.
+- Nếu đoạn đến từ chỗ khác (câu trả lời của Pi, output của tool), phần chữ đó do Pi quản lý và extension không sửa được, nên taki thêm một thẻ nhỏ có câu gốc và bản dễ hiểu.
+- Muốn trò chuyện về đoạn đã chọn? `/explain` mở popup chat về chữ trong clipboard, lấy câu trả lời gần nhất làm ngữ cảnh.
+- Pi phải ở chế độ fullscreen thì mới bôi đen bằng chuột (mặc định). Ở chế độ `regular`, bôi đen bằng terminal như thường, copy, rồi bấm Alt+A.
 - Extension không nhận được sự kiện chuột trong Pi, nên taki không hiện gợi ý ngay sau khi bôi đen; bạn tự bấm Alt+A.
-- Alt+A và `/explain` đọc thứ đang có trong clipboard lúc đó và chỉ gửi cho model khi bạn hỏi.
-- Kéo chuột qua cụm đã tô màu chỉ là bôi đen. Chỉ cú click đơn vào cụm tô màu mới chạy tính năng K.
+- Alt+A đọc thứ đang có trong clipboard lúc đó và chỉ gửi cho model khi bạn bấm.
+- Đoạn chọn bắt đầu hoặc kết thúc giữa câu thì được viết lại nguyên như vậy, nên chỗ nối với chữ xung quanh có thể đọc hơi lạ.
+- Chi phí: mỗi lần viết lại là hai lượt gọi nhỏ tới model của bạn (xem "Token" bên dưới).
+
+### Token
+
+Việc viết lại (K và L) và mọi thứ khác taki làm đều gọi model mà Pi đang dùng, qua tài khoản Pi của chính bạn, giống như hỏi Pi trực tiếp. Mỗi lần viết lại là hai lượt gọi ngắn: viết lại và kiểm tra nghĩa. Chúng tách khỏi cuộc trò chuyện với Pi nên không vào ngữ cảnh của nó, và bộ đếm ở footer của Pi không đổi trong lúc mình test. Nhà cung cấp vẫn tính chúng. Đặt `TAKI_MODEL="provider/id"` để taki dùng model rẻ hơn.
 
 ### Lệnh (trong Pi)
 
@@ -209,7 +217,8 @@ Tách bạch với highlight: highlight là taki chọn cụm giúp bạn, còn 
 | `/tag plain [cụm]` | câu chứa cụm đã tô, viết lại không còn thuật ngữ (xem K) |
 | `/tag terms` · `/tag know …` · `/tag forget …` | danh sách thuật ngữ đã giải thích (xem F) |
 | `/tag on` · `/tag off` | chế độ nghe: chữ gõ thường đi vào taki, hoặc quay lại Pi (bắt đầu bằng `!` luôn đi vào Pi) |
-| `/explain [chữ]` · **Alt+A** | popup chat về đoạn bạn bôi đen (xem L) |
+| **Alt+A** (Mac: Option+A) | viết lại đoạn bạn bôi đen, không còn thuật ngữ (xem L) |
+| `/explain [chữ]` | popup chat về đoạn đã chọn hoặc đã copy |
 | `/tags` | bật/tắt tag tự động cho câu trả lời của chính Pi; `/tags now` tag câu cuối |
 | `Alt+T` | mở ô nhập *(chưa test; terminal phải gửi được phím Alt)* |
 

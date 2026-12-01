@@ -191,6 +191,15 @@ If the sentence cannot keep its meaning without the phrase, you get `⚠ cannot 
 - The rewrite is the model's own; the check is a second opinion from the same kind of model, not a proof.
 - Idea suggested by a professor.
 
+### L. Select any text and ask about it
+
+This is separate from highlighting: highlight picks phrases for you, selecting is you picking anything. Drag the mouse over any text in Pi (an answer, a taki card, a tool output); Pi copies it to your clipboard when you let go (Pi's default `fullscreenCopyOnSelect`). Then press **Alt+A**. A popup chat opens about exactly that text, with the latest answer as context, and you can keep asking follow-up questions.
+
+- Pi has to be in fullscreen mode for mouse selection (the default). In `regular` mode select with your terminal as usual, copy, then press Alt+A or run `/explain`: both read the clipboard.
+- Extensions do not receive mouse events in Pi, so taki cannot show a hint right after you select; you press Alt+A yourself.
+- Alt+A and `/explain` read whatever is on your clipboard at that moment, and send it to the model only when you ask.
+- Dragging over a colored phrase just selects text. Only a plain click on a colored phrase triggers K.
+
 ### Commands (inside Pi)
 
 | Command | Does |
@@ -203,7 +212,7 @@ If the sentence cannot keep its meaning without the phrase, you get `⚠ cannot 
 | `/tag plain [phrase]` | a highlighted phrase's sentence without the jargon (see K) |
 | `/tag terms` · `/tag know …` · `/tag forget …` | the list of jargon already explained (see F) |
 | `/tag on` · `/tag off` | listening: plain text goes to taki, or back to Pi (`!` at the start always goes to Pi) |
-| `/explain [text]` | popup chat about selected text (copy it first) |
+| `/explain [text]` · **Alt+A** | popup chat about the text you selected (see L) |
 | `/tags` | toggle automatic tags on Pi's own answers; `/tags now` tags the last one |
 | `Alt+T` | open the prompt box *(not tested; your terminal must send the Alt key)* |
 

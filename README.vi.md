@@ -191,6 +191,15 @@ Nếu câu không giữ được nghĩa khi bỏ cụm đó, bạn thấy `⚠ c
 - Bản viết lại là của model; bước kiểm tra là ý kiến thứ hai của cùng loại model, không phải chứng minh.
 - Ý tưởng do một giáo sư gợi ý.
 
+### L. Bôi đen bất kỳ đoạn nào để hỏi
+
+Tách bạch với highlight: highlight là taki chọn cụm giúp bạn, còn bôi đen là bạn tự chọn bất cứ đoạn nào. Kéo chuột qua đoạn text trong Pi (câu trả lời, thẻ của taki, output của tool); khi nhả chuột Pi tự copy vào clipboard (mặc định `fullscreenCopyOnSelect` của Pi). Rồi bấm **Alt+A**. Cửa sổ chat mở ra về đúng đoạn đó, lấy câu trả lời gần nhất làm ngữ cảnh, và bạn hỏi tiếp được.
+
+- Pi phải ở chế độ fullscreen thì mới bôi đen bằng chuột (mặc định). Ở chế độ `regular`, bôi đen bằng terminal như thường, copy, rồi bấm Alt+A hoặc gõ `/explain`: cả hai đều đọc clipboard.
+- Extension không nhận được sự kiện chuột trong Pi, nên taki không hiện gợi ý ngay sau khi bôi đen; bạn tự bấm Alt+A.
+- Alt+A và `/explain` đọc thứ đang có trong clipboard lúc đó và chỉ gửi cho model khi bạn hỏi.
+- Kéo chuột qua cụm đã tô màu chỉ là bôi đen. Chỉ cú click đơn vào cụm tô màu mới chạy tính năng K.
+
 ### Lệnh (trong Pi)
 
 | Lệnh | Tác dụng |
@@ -203,7 +212,7 @@ Nếu câu không giữ được nghĩa khi bỏ cụm đó, bạn thấy `⚠ c
 | `/tag plain [cụm]` | câu chứa cụm đã tô, viết lại không còn thuật ngữ (xem K) |
 | `/tag terms` · `/tag know …` · `/tag forget …` | danh sách thuật ngữ đã giải thích (xem F) |
 | `/tag on` · `/tag off` | chế độ nghe: chữ gõ thường đi vào taki, hoặc quay lại Pi (bắt đầu bằng `!` luôn đi vào Pi) |
-| `/explain [chữ]` | popup chat về đoạn đã chọn (copy trước) |
+| `/explain [chữ]` · **Alt+A** | popup chat về đoạn bạn bôi đen (xem L) |
 | `/tags` | bật/tắt tag tự động cho câu trả lời của chính Pi; `/tags now` tag câu cuối |
 | `Alt+T` | mở ô nhập *(chưa test; terminal phải gửi được phím Alt)* |
 

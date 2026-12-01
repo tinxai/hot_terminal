@@ -776,16 +776,32 @@ export default function (pi: ExtensionAPI) {
 		handler: async (ctx) => tagFlow(ctx, "", false),
 	});
 
+	/** Popup chat about any piece of text (not only highlighted phrases). */
+	async function askAbout(ctx: ExtensionContext, selection: string) {
+		const answerContext = ownLastAssistantText(ctx) ?? lastTagged ?? "";
+		await ctx.ui.custom<undefined>((tui, theme, _kb, done) => new ExplainChat(tui, theme, done, completer(ctx), selection, answerContext), {
+			overlay: true,
+			overlayOptions: { width: "80%", maxHeight: "85%", anchor: "center" },
+		});
+	}
+
 	pi.registerCommand("explain", {
-		description: "Popup chat about selected text (copy it first, or pass text)",
+		description: "Popup chat about selected text (select it with the mouse, or copy it first, or pass text)",
 		handler: async (args, ctx) => {
 			const selection = args.trim() || readClipboard();
-			if (!selection) return ctx.ui.notify("Copy some text first, or use /explain <text>", "error");
-			const answerContext = ownLastAssistantText(ctx) ?? "";
-			await ctx.ui.custom<undefined>((tui, theme, _kb, done) => new ExplainChat(tui, theme, done, completer(ctx), selection, answerContext), {
-				overlay: true,
-				overlayOptions: { width: "80%", maxHeight: "85%", anchor: "center" },
-			});
+			if (!selection) return ctx.ui.notify("Select some text first, or use /explain <text>", "error");
+			await askAbout(ctx, selection);
+		},
+	});
+
+	// Select any text with the mouse (Pi copies it to the clipboard on release), then press alt+a to ask about it.
+	// Extensions do not see mouse events (Pi handles them first), so there is no automatic hint after selecting.
+	pi.registerShortcut("alt+a", {
+		description: "taki: ask about the text you just selected (or copied)",
+		handler: async (ctx) => {
+			const selection = readClipboard();
+			if (!selection) return ctx.ui.notify("Select some text with the mouse first", "info");
+			await askAbout(ctx, selection);
 		},
 	});
 }

@@ -22,13 +22,13 @@ import * as path from "node:path";
 import type { UserMessage } from "@earendil-works/pi-ai";
 import { type ExtensionAPI, type ExtensionContext, getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import { CURSOR_MARKER, type Focusable, matchesKey, Text, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { EXPLAIN_SYSTEM, explainPrompt, highlightText, plainSentence, sentenceAround, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
+import { EXPLAIN_SYSTEM, explainPrompt, highlightText, plainSentence, sentenceRange, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
 import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
 import { annotateShots, itemsFromGroups, itemsFromTags } from "../../core/annotate.ts";
 import { readSteps } from "../../core/steps.ts";
 import { lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
 import type { Complete, Msg, Session, Shot, Source, Step } from "../../core/types.ts";
-import { type CardData, type HighlightCardData, highlightCard, tagCard, type TextCardData, textCard } from "./render.ts";
+import { type CardData, clearSwap, type HighlightCardData, highlightCard, setSwap, swapsOf, tagCard, type TextCardData, textCard } from "./render.ts";
 
 function log(msg: string) {
 	if (process.env.TAKI_DEBUG !== "1") return;
@@ -397,16 +397,21 @@ export default function (pi: ExtensionAPI) {
 
 	let lastHl: HighlightCardData | undefined;
 	let plainBusy = false;
-	/** A phrase was clicked (or picked): show its sentence rewritten without it, and say whether the meaning was kept. */
-	async function plainFlow(ctx: ExtensionContext | undefined, term: string, sentence: string, plain: string) {
+	/** A phrase was clicked (or picked): its sentence is shown again in place, rewritten without it. Picking it again puts the original back. */
+	async function plainFlow(ctx: ExtensionContext | undefined, plain: string, offset: number, term: string) {
 		if (!ctx || plainBusy) return;
+		const [a, b] = sentenceRange(plain, offset);
+		if (swapsOf(plain).some((x) => x.start === a)) return clearSwap(plain, a);
+		const original = plain.slice(a, b);
+		setSwap(plain, { start: a, end: b, original, text: original, state: "busy", note: "" });
 		plainBusy = true;
 		try {
-			const r = await withBusy(ctx, "plain", () => plainSentence(completer(ctx), plain, term, sentence));
-			const verdict = !r.rewrite ? `⚠ cannot say it without "${term}": ${r.note}` : r.same ? "✓ same meaning" : `⚠ meaning may differ: ${r.note}`;
-			const text = [`**${term}**`, "", `> ${r.original}`, "", r.rewrite || "_(no plain version)_", "", verdict].join("\n");
-			pi.appendEntry<TextCardData>("taki-text", { action: `plain: ${term}`, text });
+			const r = await withBusy(ctx, "plain", () => plainSentence(completer(ctx), plain, term, original));
+			if (!r.rewrite) setSwap(plain, { start: a, end: b, original, text: `${original} ⚠ cannot say it without "${term}": ${r.note}`, state: "cannot", note: r.note });
+			else if (r.same) setSwap(plain, { start: a, end: b, original, text: r.rewrite, state: "same", note: r.note });
+			else setSwap(plain, { start: a, end: b, original, text: `${r.rewrite} ⚠ meaning may differ: ${r.note}`, state: "differs", note: r.note });
 		} catch (e: any) {
+			clearSwap(plain, a);
 			ctx.ui.notify(`plain failed: ${String(e?.message ?? e)}`, "error");
 		} finally {
 			plainBusy = false;
@@ -434,7 +439,7 @@ export default function (pi: ExtensionAPI) {
 	pi.on("session_shutdown", async () => stopInbox());
 
 	pi.registerEntryRenderer<CardData>("taki-card", (entry, _opts, theme) => tagCard(entry.data, theme));
-	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme, (term, sentence, plain) => void plainFlow(lastCtx, term, sentence, plain)));
+	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme, (term, start, plain) => void plainFlow(lastCtx, plain, start, term)));
 	pi.registerEntryRenderer<TextCardData>("taki-text", (entry, _opts, theme) => textCard(entry.data, theme, getMarkdownTheme()));
 
 	async function tagAndAppend(ctx: ExtensionContext, text: string, source?: Source, session?: Session) {
@@ -676,7 +681,7 @@ export default function (pi: ExtensionAPI) {
 				const term = terms.find((t) => t.toLowerCase() === want.toLowerCase()) ?? (want ? terms.find((t) => t.toLowerCase().includes(want.toLowerCase())) : undefined) ?? (want ? undefined : await ctx.ui.select("Which phrase, without it?", terms));
 				if (!term) return want ? ctx.ui.notify(`"${want}" is not highlighted. Highlighted: ${terms.join(", ")}`, "error") : undefined;
 				const sp = lastHl.spans.find((x) => lastHl!.plain.slice(x.start, x.end) === term)!;
-				return plainFlow(ctx, term, sentenceAround(lastHl.plain, sp.start), lastHl.plain);
+				return plainFlow(ctx, lastHl.plain, sp.start, term);
 			}
 			if (/^terms$/i.test(instruction)) return ctx.ui.notify(mem.glossary.length ? `Already explained: ${mem.glossary.join(", ")}` : "No terms explained yet", "info");
 			const know = instruction.match(/^know\s+(.+)/i);

@@ -171,23 +171,20 @@ Highlight cũng vậy. Các cụm của một ý dùng chung màu trong chữ (n
 
 Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*. Skill thả một yêu cầu vào `~/.taki/inbox`, Pi nhặt lên và hiện kết quả ở pane của nó.
 
-### K. Bấm vào một cụm từ, nhận lại câu không còn thuật ngữ
+### K. Bấm vào một cụm: câu chứa nó được viết lại ngay tại chỗ, không còn thuật ngữ
 
-Trong thẻ highlight, bấm chuột trái vào một cụm đã tô màu (ở chế độ fullscreen mặc định của Pi). taki hiện câu chứa cụm đó, viết lại bằng từ thường, không còn cụm ấy, rồi gọi model lần hai để kiểm tra nghĩa có được giữ không:
+Trong thẻ highlight, bấm chuột trái vào một cụm đã tô màu (ở chế độ fullscreen mặc định của Pi). Câu chứa cụm đó được vẽ lại **ngay trong đoạn văn**, chữ nghiêng màu xanh, bằng từ thường và không còn cụm ấy. Một lượt gọi model thứ hai kiểm tra nghĩa có được giữ không, và câu kết thúc bằng `✓`. Bấm vào câu đã viết lại để trả về câu gốc. Không có thẻ mới, không có popup.
 
 ```
-TTL (time to live)
-> The cached data remains available only for a limited TTL (time to live) before it expires.
-
-The cached data remains available only for a limited period before it expires.
-
-✓ same meaning
+trước:   The cached data remains available only for a limited TTL (time to live) before it expires.
+bấm TTL
+sau:     The cached data remains available only for a limited amount of time before it expires. ✓
 ```
 
-Nếu câu không giữ được nghĩa khi bỏ cụm đó, bạn thấy `⚠ cannot say it without "…"` kèm lý do; nếu bước kiểm tra không đồng ý, bạn thấy `⚠ meaning may differ`. Không giấu gì: câu gốc luôn hiện ngay trên câu mới.
+Nếu câu không giữ được nghĩa khi bỏ cụm đó, câu gốc được giữ và thêm `⚠ cannot say it without "…": lý do`; nếu bước kiểm tra không đồng ý, câu mới có màu cam kèm `⚠ meaning may differ`. Trong lúc model làm việc, câu mờ đi kèm `…`.
 
-- Không dùng chuột (chế độ `regular` của Pi, hoặc terminal không gửi click): `/tag plain` mở danh sách các cụm đã tô, `/tag plain cache hit` chọn thẳng (gõ một phần của cụm là đủ).
-- Nó dùng thẻ highlight gần nhất, nên chạy `/tag highlight …` trước. Mỗi lần bấm tốn hai lượt gọi model nhỏ.
+- Không dùng chuột (chế độ `regular` của Pi, hoặc terminal không gửi click): `/tag plain` mở danh sách các cụm đã tô, `/tag plain cache hit` chọn thẳng (gõ một phần của cụm là đủ). Chọn một câu đã viết lại thì câu gốc quay về.
+- Nó chạy trên thẻ highlight gần nhất, nên chạy `/tag highlight …` trước. Mỗi lần bấm tốn hai lượt gọi model nhỏ. Bản viết lại chỉ nằm trong bộ nhớ: nạp lại Pi thì thấy lại câu gốc.
 - Bản viết lại là của model; bước kiểm tra là ý kiến thứ hai của cùng loại model, không phải chứng minh.
 - Ý tưởng do một giáo sư gợi ý.
 

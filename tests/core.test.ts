@@ -192,3 +192,21 @@ import { spanAt } from "../src/adapters/pi/render.ts";
 	const d = await plainSentence(async () => diff.shift()!, pl, "cache miss", "x.");
 	check("plainSentence reports a differing meaning", d.same === false && /price/.test(d.note));
 }
+
+// ----- plain, in place: the sentence is replaced inside the passage -----
+import { clearSwap, setSwap, swapsOf, viewOf } from "../src/adapters/pi/render.ts";
+{
+	const pl = "Caching saves money. A cache miss is billed at the full price. Check the hit rate.";
+	const sp = spansFor(pl, [{ label: "g", meaning: "m", terms: ["cache miss", "hit rate", "money"], color: 0 }]);
+	const [a, b] = (await import("../src/core/actions.ts")).sentenceRange(pl, pl.indexOf("cache miss"));
+	check("sentenceRange excludes the neighbours", pl.slice(a, b) === "A cache miss is billed at the full price.");
+	const v0 = viewOf(pl, sp, []);
+	check("view without swaps is the passage", v0.text === pl && v0.spans.length === 3 && v0.marks.length === 0);
+	const sw = { start: a, end: b, original: pl.slice(a, b), text: "Using the saved copy fails, so you pay the full price.", state: "same" as const, note: "" };
+	const v = viewOf(pl, sp, [sw]);
+	check("view replaces only that sentence", v.text === "Caching saves money. Using the saved copy fails, so you pay the full price. Check the hit rate.");
+	check("spans outside the sentence move with the text", v.spans.map((s) => v.text.slice(s.start, s.end)).join("|") === "money|hit rate" && v.spans.every((s) => pl.slice(s.os, s.os + 3) === v.text.slice(s.start, s.start + 3)));
+	check("one mark covers the new sentence", v.marks.length === 1 && v.text.slice(v.marks[0]!.start, v.marks[0]!.end) === sw.text);
+	setSwap(pl, sw);
+	check("swap store keeps and clears", swapsOf(pl).length === 1 && (clearSwap(pl, a), swapsOf(pl).length === 0));
+}

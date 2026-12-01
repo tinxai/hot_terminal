@@ -2,7 +2,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { Box, type Component, getCapabilities, Image, Markdown, Text, type TuiMouseEvent, type TuiMouseEventResult, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { type HlGroup, sentenceAround, type Span } from "../../core/actions.ts";
+import type { HlGroup, Span } from "../../core/actions.ts";
 import { halfBlocks, type Placed } from "../../core/annotate.ts";
 import type { Kind, Shot, Source, Tag } from "../../core/types.ts";
 
@@ -62,8 +62,8 @@ export function paintedText(plain: string, spans: Span[]): string {
 }
 
 
-/** Which highlighted span is under the pointer, given the card's text wrapped to `width` columns; x, y are local to the text. */
-export function spanAt(plain: string, spans: Span[], width: number, x: number, y: number): Span | undefined {
+/** Character offset of `plain` under the pointer, given the text wrapped to `width` columns; x, y are local to the text. */
+export function offsetAt(plain: string, width: number, x: number, y: number): number | undefined {
 	const lines = wrapTextWithAnsi(plain, Math.max(1, width));
 	let cursor = 0;
 	for (let i = 0; i < lines.length; i++) {
@@ -77,42 +77,123 @@ export function spanAt(plain: string, spans: Span[], width: number, x: number, y
 		let col = line.length - line.trimStart().length;
 		for (let k = 0; k < trimmed.length; k++) {
 			col += visibleWidth(trimmed[k]!);
-			if (x < col) return spans.find((sp) => start + k >= sp.start && start + k < sp.end);
+			if (x < col) return start + k;
 		}
 		return undefined;
 	}
 	return undefined;
 }
 
-export type TermClick = (term: string, sentence: string, plain: string) => void;
+/** Which highlighted span is under the pointer. */
+export function spanAt(plain: string, spans: Span[], width: number, x: number, y: number): Span | undefined {
+	const at = offsetAt(plain, width, x, y);
+	return at === undefined ? undefined : spans.find((sp) => at >= sp.start && at < sp.end);
+}
 
-/** The highlighted passage; a left click on a colored phrase reports the phrase and its sentence. */
+// ---------- a sentence shown again without a phrase, in place ----------
+
+export interface Swap {
+	/** The sentence in the original passage. */
+	start: number;
+	end: number;
+	original: string;
+	/** What to show instead (the original while the model is working). */
+	text: string;
+	state: "busy" | "same" | "differs" | "cannot";
+	note: string;
+}
+const swapStore = new Map<string, Swap[]>();
+export const swapsOf = (plain: string): Swap[] => swapStore.get(plain) ?? [];
+export function setSwap(plain: string, sw: Swap) {
+	swapStore.set(plain, [...swapsOf(plain).filter((x) => x.start !== sw.start), sw].sort((a, b) => a.start - b.start));
+}
+export function clearSwap(plain: string, start: number) {
+	swapStore.set(plain, swapsOf(plain).filter((x) => x.start !== start));
+}
+
+export interface View {
+	text: string;
+	/** Spans in the displayed text; `os` is where the span starts in the original passage. */
+	spans: (Span & { os: number })[];
+	marks: { start: number; end: number; swap: Swap }[];
+}
+
+/** The passage as displayed: every swapped sentence replaced by its new text, other spans moved to match. */
+export function viewOf(plain: string, spans: Span[], swaps: Swap[]): View {
+	let text = "";
+	let pos = 0;
+	const out: View["spans"] = [];
+	const marks: View["marks"] = [];
+	const copy = (from: number, to: number) => {
+		const off = text.length - from;
+		for (const sp of spans) if (sp.start >= from && sp.end <= to) out.push({ ...sp, start: sp.start + off, end: sp.end + off, os: sp.start });
+		text += plain.slice(from, to);
+	};
+	for (const sw of swaps) {
+		copy(pos, sw.start);
+		const st = text.length;
+		text += sw.text;
+		marks.push({ start: st, end: text.length, swap: sw });
+		pos = sw.end;
+	}
+	copy(pos, plain.length);
+	return { text, spans: out, marks };
+}
+
+const swapLook = (state: Swap["state"], x: string) =>
+	state === "busy" ? `\x1b[2m${x} …\x1b[22m` : state === "same" ? `\x1b[3m\x1b[38;5;114m${x} ✓\x1b[0m` : state === "differs" ? `\x1b[3m\x1b[38;5;214m${x}\x1b[0m` : `\x1b[3m\x1b[38;5;214m${x}\x1b[0m`;
+
+function paintedView(v: View): string {
+	const parts = [
+		...v.spans.map((sp) => ({ start: sp.start, end: sp.end, f: (x: string) => paint(sp.group, x) })),
+		...v.marks.map((m) => ({ start: m.start, end: m.end, f: (x: string) => swapLook(m.swap.state, x) })),
+	].sort((a, b) => a.start - b.start);
+	let out = "";
+	let pos = 0;
+	for (const p of parts) {
+		out += v.text.slice(pos, p.start) + p.f(v.text.slice(p.start, p.end));
+		pos = p.end;
+	}
+	return out + v.text.slice(pos);
+}
+
+/** Called when a colored phrase is clicked; `start` is where the phrase starts in the original passage. */
+export type TermClick = (term: string, start: number, plain: string) => void;
+
+/** The highlighted passage. A left click on a colored phrase asks for its sentence without it, shown in place; a click on that sentence puts the original back. */
 class ClickableText implements Component {
-	private readonly text: Text;
 	private readonly plain: string;
 	private readonly spans: Span[];
 	private readonly onTerm: TermClick | undefined;
 	private width = 80;
+	private view: View;
 	constructor(plain: string, spans: Span[], onTerm: TermClick | undefined) {
 		this.plain = plain;
 		this.spans = spans;
 		this.onTerm = onTerm;
-		this.text = new Text(paintedText(plain, spans), 0, 0);
+		this.view = viewOf(plain, spans, []);
 	}
 	render(width: number): readonly string[] {
 		this.width = width;
-		return this.text.render(width);
+		this.view = viewOf(this.plain, this.spans, swapsOf(this.plain));
+		return new Text(paintedView(this.view), 0, 0).render(width);
 	}
 	handleMouse(e: TuiMouseEvent): TuiMouseEventResult | undefined {
 		if (!this.onTerm || e.type !== "click" || e.button !== "left") return undefined;
-		const sp = spanAt(this.plain, this.spans, this.width, e.x, e.y);
+		const at = offsetAt(this.view.text, this.width, e.x, e.y);
+		if (at === undefined) return undefined;
+		const mark = this.view.marks.find((m) => at >= m.start && at < m.end);
+		if (mark) {
+			if (mark.swap.state === "busy") return { handled: true };
+			clearSwap(this.plain, mark.swap.start);
+			return { handled: true, render: true };
+		}
+		const sp = this.view.spans.find((x) => at >= x.start && at < x.end);
 		if (!sp) return undefined;
-		this.onTerm(this.plain.slice(sp.start, sp.end), sentenceAround(this.plain, sp.start), this.plain);
+		this.onTerm(this.view.text.slice(sp.start, sp.end), sp.os, this.plain);
 		return { handled: true, render: true };
 	}
-	invalidate() {
-		this.text.invalidate();
-	}
+	invalidate() {}
 }
 
 // ---------- cards ----------
@@ -190,7 +271,7 @@ export function highlightCard(d: HighlightCardData | undefined, theme: unknown, 
 	}
 	box.addChild(new Text("", 0, 0));
 	box.addChild(new ClickableText(d?.plain ?? "", d?.spans ?? [], onTerm));
-	if (onTerm) box.addChild(new Text(t.fg("dim", "click a colored phrase to see its sentence without it · or /tag plain"), 0, 0));
+	if (onTerm) box.addChild(new Text(t.fg("dim", "click a colored phrase to rewrite its sentence without it, right here · click the sentence to undo · or /tag plain"), 0, 0));
 	addShots(box, t, d?.shots);
 	return box;
 }

@@ -171,23 +171,20 @@ Here the groups "Password error" (blue) and "Forgot password" (green) are boxed 
 
 Say *"use pi to highlight the keywords in the last answer"*. The skill drops a request into `~/.taki/inbox`; Pi picks it up and shows the result in its pane.
 
-### K. Click a phrase, get its sentence without the jargon
+### K. Click a phrase: its sentence is rewritten in place, without the jargon
 
-In a highlight card, click a colored phrase (left click, in Pi's default fullscreen mode). taki shows the sentence that contains it, rewritten in plain words without that phrase, and a second model call checks that the meaning is kept:
+In a highlight card, click a colored phrase (left click, in Pi's default fullscreen mode). The sentence that contains it is redrawn **right there in the passage**, in green italics, in plain words and without that phrase. A second model call checks that the meaning is kept and the sentence ends with `✓`. Click the rewritten sentence to put the original back. No new card, no popup.
 
 ```
-TTL (time to live)
-> The cached data remains available only for a limited TTL (time to live) before it expires.
-
-The cached data remains available only for a limited period before it expires.
-
-✓ same meaning
+before:  The cached data remains available only for a limited TTL (time to live) before it expires.
+click TTL
+after:   The cached data remains available only for a limited amount of time before it expires. ✓
 ```
 
-If the sentence cannot keep its meaning without the phrase, you get `⚠ cannot say it without "…"` and the reason; if the check disagrees you get `⚠ meaning may differ`. Nothing is hidden: the original sentence is always shown above the new one.
+If the sentence cannot keep its meaning without the phrase, the original stays and gets `⚠ cannot say it without "…": reason`; if the check disagrees, the new sentence is orange with `⚠ meaning may differ`. While the model works the sentence is dimmed with `…`.
 
-- No mouse (Pi's `regular` mode, or a terminal that does not send clicks): `/tag plain` opens a list of the highlighted phrases, `/tag plain cache hit` picks one directly (part of the phrase is enough).
-- It uses the latest highlight card, so run `/tag highlight …` first. Every click is two small model calls.
+- No mouse (Pi's `regular` mode, or a terminal that does not send clicks): `/tag plain` opens a list of the highlighted phrases, `/tag plain cache hit` picks one directly (part of the phrase is enough). Picking a sentence that is already rewritten puts the original back.
+- It works on the latest highlight card, so run `/tag highlight …` first. Every click is two small model calls. The rewrite lives in memory only: reloading Pi shows the original sentences again.
 - The rewrite is the model's own; the check is a second opinion from the same kind of model, not a proof.
 - Idea suggested by a professor.
 

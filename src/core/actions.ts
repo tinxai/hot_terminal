@@ -322,13 +322,22 @@ export async function highlightText(
 
 // ---------- plain: click a jargon phrase, get its sentence back without it ----------
 
-/** The sentence that contains the character at `offset` (sentences end at . ! ? or a line break). */
-export function sentenceAround(plain: string, offset: number): string {
+/** Start and end of the sentence that contains the character at `offset` (sentences end at . ! ? or a line break). */
+export function sentenceRange(plain: string, offset: number): [number, number] {
 	let a = offset;
 	while (a > 0 && !/[.!?。]\s|\n/.test(plain.slice(a - 2, a)) && plain[a - 1] !== "\n") a--;
 	let b = offset;
 	while (b < plain.length && !/[.!?。]/.test(plain[b]!) && plain[b] !== "\n") b++;
-	return plain.slice(a, Math.min(plain.length, b + 1)).trim();
+	b = Math.min(plain.length, b + 1);
+	while (a < b && /\s/.test(plain[a]!)) a++;
+	while (b > a && /\s/.test(plain[b - 1]!)) b--;
+	return [a, b];
+}
+
+/** The sentence that contains the character at `offset`. */
+export function sentenceAround(plain: string, offset: number): string {
+	const [a, b] = sentenceRange(plain, offset);
+	return plain.slice(a, b);
 }
 
 export const PLAIN_SYSTEM = `You rewrite one sentence so that it no longer contains a given term (jargon) and still means the same.

@@ -193,7 +193,7 @@ Nếu câu không giữ được nghĩa khi bỏ cụm đó, bạn thấy `⚠ c
 
 ### L. Bôi đen bất kỳ đoạn nào để hỏi
 
-Tách bạch với highlight: highlight là taki chọn cụm giúp bạn, còn bôi đen là bạn tự chọn bất cứ đoạn nào. Kéo chuột qua đoạn text trong Pi (câu trả lời, thẻ của taki, output của tool); khi nhả chuột Pi tự copy vào clipboard (mặc định `fullscreenCopyOnSelect` của Pi). Rồi bấm **Alt+A**. Cửa sổ chat mở ra về đúng đoạn đó, lấy câu trả lời gần nhất làm ngữ cảnh, và bạn hỏi tiếp được.
+Tách bạch với highlight: highlight là taki chọn cụm giúp bạn, còn bôi đen là bạn tự chọn bất cứ đoạn nào. Kéo chuột qua đoạn text trong Pi (câu trả lời, thẻ của taki, output của tool); khi nhả chuột Pi tự copy vào clipboard (mặc định `fullscreenCopyOnSelect` của Pi). Rồi bấm **Alt+A** (trên Mac là **Option+A**; taki cũng nhận ký tự "å" mà phím này gõ ra, nhưng chỉ khi ô nhập đang trống). Cửa sổ chat mở ra về đúng đoạn đó, lấy câu trả lời gần nhất làm ngữ cảnh, và bạn hỏi tiếp được.
 
 - Pi phải ở chế độ fullscreen thì mới bôi đen bằng chuột (mặc định). Ở chế độ `regular`, bôi đen bằng terminal như thường, copy, rồi bấm Alt+A hoặc gõ `/explain`: cả hai đều đọc clipboard.
 - Extension không nhận được sự kiện chuột trong Pi, nên taki không hiện gợi ý ngay sau khi bôi đen; bạn tự bấm Alt+A.

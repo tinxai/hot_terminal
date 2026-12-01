@@ -193,7 +193,7 @@ If the sentence cannot keep its meaning without the phrase, you get `⚠ cannot 
 
 ### L. Select any text and ask about it
 
-This is separate from highlighting: highlight picks phrases for you, selecting is you picking anything. Drag the mouse over any text in Pi (an answer, a taki card, a tool output); Pi copies it to your clipboard when you let go (Pi's default `fullscreenCopyOnSelect`). Then press **Alt+A**. A popup chat opens about exactly that text, with the latest answer as context, and you can keep asking follow-up questions.
+This is separate from highlighting: highlight picks phrases for you, selecting is you picking anything. Drag the mouse over any text in Pi (an answer, a taki card, a tool output); Pi copies it to your clipboard when you let go (Pi's default `fullscreenCopyOnSelect`). Then press **Alt+A** (on a Mac that is **Option+A**; taki also accepts the "å" it types, but only while the input box is empty). A popup chat opens about exactly that text, with the latest answer as context, and you can keep asking follow-up questions.
 
 - Pi has to be in fullscreen mode for mouse selection (the default). In `regular` mode select with your terminal as usual, copy, then press Alt+A or run `/explain`: both read the clipboard.
 - Extensions do not receive mouse events in Pi, so taki cannot show a hint right after you select; you press Alt+A yourself.

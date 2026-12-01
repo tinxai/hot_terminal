@@ -797,11 +797,26 @@ export default function (pi: ExtensionAPI) {
 	// Select any text with the mouse (Pi copies it to the clipboard on release), then press alt+a to ask about it.
 	// Extensions do not see mouse events (Pi handles them first), so there is no automatic hint after selecting.
 	pi.registerShortcut("alt+a", {
-		description: "taki: ask about the text you just selected (or copied)",
+		description: "taki: ask about the text you just selected (or copied). On a Mac: Option+A",
 		handler: async (ctx) => {
 			const selection = readClipboard();
 			if (!selection) return ctx.ui.notify("Select some text with the mouse first", "info");
 			await askAbout(ctx, selection);
 		},
 	});
+	// On a Mac, Option+A types "å" instead of sending Alt, unless the terminal is set to "Option as Meta". Treat that "å" as the shortcut,
+	// but only when the input box is empty, so typing an å inside a sentence still works.
+	let unwatchKeys: (() => void) | undefined;
+	pi.on("session_start", async (_e, ctx) => {
+		unwatchKeys?.();
+		if (process.platform !== "darwin") return;
+		unwatchKeys = ctx.ui.onTerminalInput((data) => {
+			if (data !== "å" || ctx.ui.getEditorText().trim()) return undefined;
+			const selection = readClipboard();
+			if (!selection) return undefined;
+			void askAbout(ctx, selection);
+			return { consume: true };
+		});
+	});
+	pi.on("session_shutdown", async () => unwatchKeys?.());
 }

@@ -246,6 +246,7 @@ const sent = (needle: string): [number, number] => {
 	const a = pK.indexOf(needle);
 	return [a, a + needle.length];
 };
+const plainFrom = frames.length;
 const K1 = "Hard to read?  Click a colored phrase: its sentence is rewritten right there";
 const L1 = "Any other text: select it, press Option+A (Alt+A). Same rewrite, in place";
 const hint = (txt: string) => ["", `   ${theme.fg("accent", "☛")} ${theme.fg("muted", txt)}`];
@@ -297,6 +298,7 @@ frames.push({ lines: screen(K1, [...cardK(), ...hint("click “TTL (time to live
 	frames.push({ lines: screen(L1, [...cardK(), ...hint("the selected sentence is replaced in place · ✓ meaning kept · click it to undo")], badges.one, ""), dur: 6.5 });
 	clearSwap(pK, a);
 }
+const plainTo = frames.length;
 
 frames.push({ lines: screen(C1, [], badges.none, ""), dur: 1.4 });
 type(C1, [], badges.none, "/tag add");
@@ -375,6 +377,23 @@ const mp4 = path.join(OUT, "demo.mp4");
 const gif = path.join(OUT, "demo.gif");
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", path.join(WORK, "list.txt"), "-vf", "fps=20,scale=1280:-2,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-movflags", "+faststart", mp4]);
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp4, "-vf", "fps=10,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4", gif]);
+// a short clip of just the two rewrite scenes, for the README sections K and L
+{
+	const part = frames.slice(plainFrom, plainTo);
+	const lines: string[] = [];
+	part.forEach((f, i) => {
+		const idx = plainFrom + i;
+		const png = path.join(WORK, `f${String(idx).padStart(4, "0")}.png`);
+		lines.push(`file '${png}'`, `duration ${f.dur}`);
+	});
+	lines.push(`file '${path.join(WORK, `f${String(plainTo - 1).padStart(4, "0")}.png`)}'`);
+	fs.writeFileSync(path.join(WORK, "plain.txt"), lines.join("\n"));
+	const pm = path.join(OUT, "demo-plain.mp4");
+	const pg = path.join(OUT, "demo-plain.gif");
+	execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", path.join(WORK, "plain.txt"), "-vf", "fps=20,scale=1280:-2,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-movflags", "+faststart", pm]);
+	execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", pm, "-vf", "fps=10,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4", pg]);
+	console.log(`plain clip: ${part.reduce((a, f) => a + f.dur, 0).toFixed(1)}s`);
+}
 const kb = (f: string) => `${Math.round(fs.statSync(f).size / 1024)} KB`;
 console.log(`frames=${frames.length} seconds=${frames.reduce((a, f) => a + f.dur, 0).toFixed(1)} mp4=${kb(mp4)} gif=${kb(gif)}`);
 fs.rmSync(WORK, { recursive: true, force: true });

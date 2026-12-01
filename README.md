@@ -193,6 +193,11 @@ Say *"use pi to highlight the keywords in the last answer"*. The skill drops a r
 
 ### K. Click a phrase: its sentence is rewritten in place, without the jargon
 
+<p align="center"><img src="assets/demo-plain.gif" alt="Click a phrase, or select any text and press Option+A: the sentence is rewritten in place" width="820"></p>
+
+<p align="center"><sub>26 seconds: click a highlighted phrase (K), then select any passage and press Option+A (L). <a href="assets/demo-plain.mp4">Video (mp4)</a>. Sample data, scripted model calls.</sub></p>
+
+
 In a highlight card, click a colored phrase (left click, in Pi's default fullscreen mode). The sentence that contains it is redrawn **right there in the passage**, in green italics, in plain words and without that phrase. A second model call checks that the meaning is kept and the sentence ends with `✓`. Click the rewritten sentence to put the original back. No new card, no popup.
 
 ```

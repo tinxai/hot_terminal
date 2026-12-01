@@ -193,6 +193,11 @@ Nói *"dùng pi để highlight từ khoá trong câu trả lời gần nhất"*
 
 ### K. Bấm vào một cụm: câu chứa nó được viết lại ngay tại chỗ, không còn thuật ngữ
 
+<p align="center"><img src="assets/demo-plain.gif" alt="Bấm vào một cụm, hoặc bôi đen chữ rồi bấm Option+A: câu được viết lại tại chỗ" width="820"></p>
+
+<p align="center"><sub>26 giây: bấm vào một cụm đã tô (K), rồi bôi đen một đoạn bất kỳ và bấm Option+A (L). <a href="assets/demo-plain.mp4">Video (mp4)</a>. Dữ liệu mẫu, lời gọi model được dựng sẵn.</sub></p>
+
+
 Trong thẻ highlight, bấm chuột trái vào một cụm đã tô màu (ở chế độ fullscreen mặc định của Pi). Câu chứa cụm đó được vẽ lại **ngay trong đoạn văn**, chữ nghiêng màu xanh, bằng từ thường và không còn cụm ấy. Một lượt gọi model thứ hai kiểm tra nghĩa có được giữ không, và câu kết thúc bằng `✓`. Bấm vào câu đã viết lại để trả về câu gốc. Không có thẻ mới, không có popup.
 
 ```

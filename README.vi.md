@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/logo.svg" alt="taki" width="420"></p>
 
 <p align="center">
-  <b>Giúp câu trả lời của coding agent dễ đọc.</b><br>
+  <b>Giúp câu trả lời của coding agent dễ đọc, và giải thích thuật ngữ ngay tại chỗ nó xuất hiện.</b><br>
   <a href="README.md">English</a> · Tiếng Việt
 </p>
 
@@ -9,8 +9,8 @@
 
 taki là extension của [Pi](https://pi.dev). Nó đọc chat của **Claude Code, Codex hoặc Pi** (chỉ đọc) rồi hiện bản có màu, lời dễ hiểu trong một pane cạnh agent của bạn.
 
-<p align="center"><img src="assets/demo.gif" alt="Demo taki" width="820"></p>
-<p align="center"><sub><a href="assets/demo.mp4">Video (mp4)</a> · dữ liệu mẫu, lời gọi model được dựng sẵn</sub></p>
+<p align="center"><img src="assets/intro.gif" alt="A jargon-heavy answer in Claude Code; in Pi, taki marks the hard words and rewrites the sentence you click" width="820"></p>
+<p align="center"><sub><a href="assets/demo.mp4">Video đầy đủ (mp4)</a> · dữ liệu mẫu, lời gọi model được dựng sẵn</sub></p>
 
 ## Cài đặt
 
@@ -25,48 +25,55 @@ pi install "$PWD"     # từ giờ mọi `pi` đều có /tag
 
 ## Cách dùng
 
-Đặt agent bên trái, `pi` bên phải, rồi:
+Đặt agent bên trái, `pi` bên phải.
 
-| Bước | Làm trong Pi | Kết quả |
-|---|---|---|
-| 1 | `/tag` → chọn session, nhấn Enter | tag câu trả lời mới nhất |
-| 2 | `/tag highlight the hard terms` | các cụm được tô màu |
-| 3 | bấm vào cụm tô màu | câu đó bằng lời dễ hiểu |
-| 4 | bôi đen chữ bất kỳ, bấm **Option+A** (Mac) hoặc **Alt+A** | đoạn đó bằng lời dễ hiểu |
-| 5 | cứ gõ câu hỏi | trả lời về cuộc chat |
+<p align="center"><img src="assets/steps.vi.svg" alt="1 /tag chọn chat, 2 đánh dấu từ khó, 3 bấm cụm hoặc bôi đen, nhận lời dễ hiểu" width="900"></p>
 
 ## Có gì
 
+### Lời dễ hiểu: giải thích thuật ngữ ngay tại chỗ
+
+Bạn gặp một từ không biết. Thay vì đưa định nghĩa để bạn đọc ở chỗ khác, taki **viết lại chính câu đó, không còn từ ấy**, giữ nguyên nghĩa, và hiện ngay đúng vị trí cũ.
+
+<p align="center"><img src="assets/plain.vi.svg" alt="Trước: câu có TTL. Sau khi bấm: câu đó bằng lời dễ hiểu" width="840"></p>
+
+**Cách 1: bấm** vào một cụm đã tô màu.
+
+<p align="center"><img src="assets/plain-click.gif" alt="Bấm vào cụm đã tô; câu được viết lại tại chỗ" width="820"></p>
+
+**Cách 2: bôi đen** chữ bất kỳ, rồi bấm **Option+A** (Mac) hoặc **Alt+A**. Dùng cho từ mà highlight không chọn.
+
+<p align="center"><img src="assets/plain-select.gif" alt="Bôi đen chữ bất kỳ và bấm Option+A" width="820"></p>
+
+- `✓` = lượt gọi model thứ hai đồng ý là giữ nghĩa. `⚠` = có thể không.
+- Bấm vào câu mới để lấy lại câu gốc.
+- taki chỉ vẽ lại được trong thẻ highlight của nó. Với chữ ở chỗ khác trên màn hình, bản dễ hiểu hiện thành thẻ mới bên dưới.
+
 ### Tag: mỗi đoạn nói gì?
 
-<p align="center"><img src="assets/tags.svg" alt="Tag đoạn văn" width="820"></p>
+<p align="center"><img src="assets/tag.gif" alt="Gõ /tag, chọn session, mỗi đoạn có nhãn" width="820"></p>
 
 ### Highlight: cùng màu, cùng ý
 
-<p align="center"><img src="assets/highlight.svg" alt="Highlight có màu" width="820"></p>
+Nhiều cách gọi của một ý dùng chung một màu, và lần hỏi sau vẫn giữ màu đó.
 
-Lần hỏi sau, mỗi ý vẫn giữ màu cũ.
-
-### Viết lại dễ hiểu, ngay tại chỗ
-
-<p align="center"><img src="assets/demo-plain.gif" alt="Bấm vào cụm hoặc bôi đen; câu được viết lại tại chỗ" width="820"></p>
-
-- **Bấm** vào cụm đã tô, hoặc **bôi đen** chữ bất kỳ rồi bấm Option+A / Alt+A.
-- `✓` là một lượt gọi model thứ hai xác nhận giữ nghĩa; `⚠` là có thể không.
-- Bấm vào câu mới để lấy lại câu gốc.
-- Chữ nằm ngoài thẻ highlight của taki thì không sửa được, nên bản dễ hiểu hiện thành thẻ mới.
+<p align="center"><img src="assets/highlight.gif" alt="Đánh dấu từ khó; mỗi ý một màu" width="820"></p>
 
 ### Bằng chứng: nó có làm thật không?
 
-<p align="center"><img src="assets/evidence.svg" alt="Tag kèm bằng chứng" width="820"></p>
+Dưới mỗi khẳng định là các tool call thật của agent. `⚠` là model đoán điều chưa bước nào chứng minh.
 
-Các dòng bước lấy từ tool call thật của agent. `⚠` là model đoán điều chưa có bước nào chứng minh.
+<p align="center"><img src="assets/evidence.gif" alt="Tool call hiện dưới tag" width="820"></p>
 
 ### Ảnh chụp màn hình: khung cùng màu
 
-<p align="center"><img src="assets/demo-boxes-highlight.png" alt="Khung trên ảnh chụp cùng màu với nhóm highlight" width="820"></p>
-
 Nếu agent đã xem ảnh chụp, taki khoanh chỗ mỗi ý xuất hiện. Cần model nhận ảnh. Khung là model đoán, hãy kiểm tra lại.
+
+<p align="center"><img src="assets/screenshot.gif" alt="Khung trên ảnh cùng màu với ý đã tô" width="820"></p>
+
+### Nhiều agent cùng lúc
+
+<p align="center"><img src="assets/sessions.gif" alt="Thêm nhiều session và hỏi một lần" width="820"></p>
 
 ## Lệnh
 
@@ -121,7 +128,7 @@ echo 'export TAKI_DIR="/duong/dan/toi/taki"' >> ~/.zshrc
 
 **Đã thử trên** macOS, Pi 1.7.0, Herdr trong WezTerm. Bấm và bôi đen được thử bằng chuột giả lập. Chưa thử: ảnh trên terminal khác, Claude Code tự kích hoạt skill. Chưa có skill cho Codex.
 
-**Phát triển:** `npm test` · `npm run typecheck` · `npm run assets` · `npm run demo` (cần `rsvg-convert` và `ffmpeg`).
+**Phát triển:** `npm test` · `npm run typecheck` · `npm run demo` (cần `rsvg-convert` và `ffmpeg`).
 
 </details>
 

@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/logo.svg" alt="taki" width="420"></p>
 
 <p align="center">
-  <b>Make your coding agent's answers easy to read.</b><br>
+  <b>Make your coding agent's answers easy to read, and explain jargon right where it appears.</b><br>
   English · <a href="README.vi.md">Tiếng Việt</a>
 </p>
 
@@ -9,8 +9,8 @@
 
 taki is a [Pi](https://pi.dev) extension. It reads the chat of **Claude Code, Codex or Pi** (read-only) and shows a colored, plain-language view of it in a pane next to your agent.
 
-<p align="center"><img src="assets/demo.gif" alt="taki demo" width="820"></p>
-<p align="center"><sub><a href="assets/demo.mp4">Video (mp4)</a> · sample data, scripted model calls</sub></p>
+<p align="center"><img src="assets/intro.gif" alt="A jargon-heavy answer in Claude Code; in Pi, taki marks the hard words and rewrites the sentence you click" width="820"></p>
+<p align="center"><sub><a href="assets/demo.mp4">Full video (mp4)</a> · sample data, scripted model calls</sub></p>
 
 ## Install
 
@@ -25,48 +25,55 @@ pi install "$PWD"     # now every `pi` has /tag
 
 ## Use it
 
-Put your agent on the left and `pi` on the right, then:
+Put your agent on the left and `pi` on the right.
 
-| Step | Do this in Pi | You get |
-|---|---|---|
-| 1 | `/tag` → pick your session, press Enter | tags on its latest answer |
-| 2 | `/tag highlight the hard terms` | colored phrases |
-| 3 | click a colored phrase | that sentence in plain words |
-| 4 | select any text, press **Option+A** (Mac) or **Alt+A** | that text in plain words |
-| 5 | just type a question | an answer about the chat |
+<p align="center"><img src="assets/steps.svg" alt="1 /tag pick your chat, 2 highlight hard words, 3 click a phrase or select text, get plain words" width="900"></p>
 
 ## What you get
 
+### Plain words: jargon explained where it is
+
+You hit a word you do not know. Instead of a definition to read somewhere else, taki **rewrites the sentence itself without that word**, keeping its meaning, and shows it in the same place.
+
+<p align="center"><img src="assets/plain.svg" alt="Before: a sentence with TTL. After clicking: the same sentence in plain words" width="840"></p>
+
+**Way 1: click** a highlighted phrase.
+
+<p align="center"><img src="assets/plain-click.gif" alt="Click a highlighted phrase; its sentence is rewritten in place" width="820"></p>
+
+**Way 2: select** any text, then press **Option+A** (Mac) or **Alt+A**. Use it for words the highlight did not pick.
+
+<p align="center"><img src="assets/plain-select.gif" alt="Select any text and press Option+A" width="820"></p>
+
+- `✓` = a second model call agrees the meaning is kept. `⚠` = it may not be.
+- Click the new sentence to get the original back.
+- taki can only redraw its own highlight card. For text elsewhere on screen, the plain version appears as a new card below.
+
 ### Tags: what is each paragraph?
 
-<p align="center"><img src="assets/tags.svg" alt="Paragraph tags" width="820"></p>
+<p align="center"><img src="assets/tag.gif" alt="Type /tag, pick a session, each paragraph gets a label" width="820"></p>
 
 ### Highlight: same color, same idea
 
-<p align="center"><img src="assets/highlight.svg" alt="Highlight with colors" width="820"></p>
+Different words for one idea get one color, and keep it the next time you ask.
 
-The color of an idea stays the same the next time you ask.
-
-### Plain words, in place
-
-<p align="center"><img src="assets/demo-plain.gif" alt="Click a phrase or select text; the sentence is rewritten in place" width="820"></p>
-
-- **Click** a highlighted phrase, or **select** any text and press Option+A / Alt+A.
-- `✓` means a second model call says the meaning is kept; `⚠` means it may not be.
-- Click the new sentence to get the original back.
-- Text outside taki's highlight card cannot be edited, so its plain version appears as a new card.
+<p align="center"><img src="assets/highlight.gif" alt="Highlight the hard terms; one color per idea" width="820"></p>
 
 ### Evidence: did it really do that?
 
-<p align="center"><img src="assets/evidence.svg" alt="Tag with evidence lines" width="820"></p>
+Under a claim, the agent's real tool calls. `⚠` is the model's guess at what no step shows.
 
-The step lines come from the agent's real tool calls. `⚠` is the model's guess at what no step shows.
+<p align="center"><img src="assets/evidence.gif" alt="Tool calls shown under a tag" width="820"></p>
 
 ### Screenshots: boxes in the same color
 
-<p align="center"><img src="assets/demo-boxes-highlight.png" alt="Boxes on a screenshot in the colors of the highlight groups" width="820"></p>
-
 If the agent saw a screenshot, taki boxes where each idea shows up. Needs a model that accepts images. The boxes are the model's guess, so check them.
+
+<p align="center"><img src="assets/screenshot.gif" alt="Boxes on a screenshot in the colors of the highlighted ideas" width="820"></p>
+
+### Several agents at once
+
+<p align="center"><img src="assets/sessions.gif" alt="Add several sessions and ask once" width="820"></p>
 
 ## Commands
 
@@ -121,7 +128,7 @@ echo 'export TAKI_DIR="/path/to/taki"' >> ~/.zshrc
 
 **Tested on** macOS, Pi 1.7.0, Herdr inside WezTerm. Clicks and selection were tested with simulated mouse input. Not tested: images in other terminals, Claude Code triggering the skill by itself. There is no Codex skill yet.
 
-**Develop:** `npm test` · `npm run typecheck` · `npm run assets` · `npm run demo` (needs `rsvg-convert` and `ffmpeg`).
+**Develop:** `npm test` · `npm run typecheck` · `npm run demo` (needs `rsvg-convert` and `ffmpeg`).
 
 </details>
 

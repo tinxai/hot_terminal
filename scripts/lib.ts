@@ -105,7 +105,7 @@ ${body}${(opts.images ?? []).map((o) => {
 `;
 }
 
-export function render(component: { render(width: number): string[] }, cols: number): string[] {
+export function render(component: { render(width: number): readonly string[] }, cols: number): string[] {
 	return component.render(cols).map((l) => l.replace(/\s+$/, ""));
 }
 

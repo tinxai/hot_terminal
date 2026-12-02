@@ -169,7 +169,7 @@ const C1 = "1 · Read several sessions at once";
 const C2 = "2 · Same idea, same color, in every request";
 const C3 = "3 · A tag that points at its evidence";
 const C4 = "4 · Boxes on the screenshot, same color as the tag or the highlighted text";
-const C5 = "5 · Install the screenshot feature";
+const C5 = "Try it";
 
 // ----- story: the answer in Claude Code is hard to follow, so the reader opens Pi next to it -----
 
@@ -326,7 +326,7 @@ frames.push({ lines: screen(C4, [], badges.work("TAGGING"), ""), dur: 0.8 });
 	const body = [...shotTags, ...shotLegend, ...Array(SHOT_ROWS).fill("")];
 	const lines = screen(C4, body, badges.one, "");
 	const start = lines.indexOf(shotLegend[1]!) + 1;
-	frames.push({ lines, dur: 7, still: "demo-boxes-tag.png", images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 52 }] });
+	frames.push({ lines, dur: 7, images: [{ file: path.join(OUT, "image-evidence.png"), row: start, col: 5, widthCols: 52 }] });
 }
 type(C4, [], badges.one, "highlight the keywords", 3, 0.06);
 frames.push({ lines: screen(C4, [], badges.work("HIGHLIGHT"), ""), dur: 0.8 });
@@ -340,23 +340,20 @@ frames.push({ lines: screen(C4, [], badges.work("HIGHLIGHT"), ""), dur: 0.8 });
 // install card: instructions only, no invented output
 const bold = (s: string) => `\x1b[1m${s}\x1b[22m`;
 const install = [
-	bold("  Already have taki? Update and reload:"),
+	bold("  Install:"),
 	"",
-	`    ${theme.fg("accent", "$")} cd taki && git pull && npm install`,
-	`    ${theme.fg("accent", "pi")}  /reload`,
+	`    ${theme.fg("accent", "$")} git clone https://github.com/tinxai/taki && cd taki`,
+	`    ${theme.fg("accent", "$")} npm install && pi install "$PWD"`,
 	"",
-	bold("  Then try it:"),
+	bold("  Use it:"),
 	"",
-	`    ${theme.fg("accent", "pi")}  /tag        ${dim("on a session whose answer follows a screenshot")}`,
-	"",
-	bold("  Needs:"),
-	`    ${theme.fg("muted", "· a model in Pi that accepts images")}`,
-	`    ${theme.fg("muted", "· Herdr, Kitty, Ghostty, WezTerm or iTerm2 for the real picture")}`,
-	`    ${theme.fg("muted", "  (anywhere else taki draws a text version)")}`,
+	`    ${theme.fg("accent", "pi")}  /tag                          ${dim("pick your agent's session")}`,
+	`    ${theme.fg("accent", "pi")}  /tag highlight the hard terms ${dim("then click a phrase")}`,
+	`    ${dim("    or select any text and press Option+A / Alt+A")}`,
 	"",
 	dim("  github.com/tinxai/taki"),
 ];
-frames.push({ lines: [cap(` ${C5}`), "", ...install], dur: 8 });
+frames.push({ lines: [cap(` ${C5}`), "", ...install], dur: 7 });
 
 // ----- render -----
 

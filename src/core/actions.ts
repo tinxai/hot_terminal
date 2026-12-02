@@ -334,12 +334,6 @@ export function sentenceRange(plain: string, offset: number): [number, number] {
 	return [a, b];
 }
 
-/** The sentence that contains the character at `offset`. */
-export function sentenceAround(plain: string, offset: number): string {
-	const [a, b] = sentenceRange(plain, offset);
-	return plain.slice(a, b);
-}
-
 export const PLAIN_SYSTEM = `You rewrite one sentence so that it no longer contains a given term (jargon) and still means the same.
 The context is only there to help you understand; do not rewrite it.
 Rules:

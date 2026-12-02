@@ -1,60 +1,43 @@
+/** Core tests with fake models and temporary files; nothing reads this machine's real sessions. Run: npm test */
 import * as path from "node:path";
-import { parseTags, splitParagraphs, tagText } from "../src/core/actions.ts";
-import { lastAssistant, listSessions, readMessages, recentAssistant } from "../src/core/transcripts.ts";
+import { parseHighlight, parseTags, runFreeform, spansFor, splitParagraphs, tagText, toPlain, transcriptContext, wantsHighlight, wantsTag } from "../src/core/actions.ts";
 
-const t0 = Date.now();
-const sessions = listSessions({ limit: 30 });
-console.log(`listSessions: ${sessions.length} in ${Date.now() - t0}ms`);
-const per: Record<string, number> = {};
-for (const s of sessions) per[s.agent] = (per[s.agent] ?? 0) + 1;
-console.log("by agent:", per);
-for (const agent of ["claude", "codex", "pi"] as const) {
-	const s = sessions.find((x) => x.agent === agent);
-	if (!s) { console.log(`${agent}: no session found`); continue; }
-	const t = Date.now();
-	const ms = readMessages(s);
-	const la = lastAssistant(s);
-	const rec = recentAssistant(s, 15);
-	const roles = ms.reduce<Record<string, number>>((a, m) => ((a[m.role] = (a[m.role] ?? 0) + 1), a), {});
-	console.log(`${agent}: cwd=${path.basename(s.cwd)} msgs=${ms.length} roles=${JSON.stringify(roles)} lastAssistantLen=${la?.text.length ?? 0} recent=${rec.length} (${Date.now() - t}ms)`);
-}
-// tagText with a fake model
-const text = "Làm được.\n\nBa cách.\n\nChưa chắc API.";
+let failed = 0;
+const check = (name: string, ok: boolean) => {
+	if (!ok) failed++;
+	console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
+};
+
 const fake = async () => '{"tags":[{"p":1,"kind":"conclusion","label":"Trả lời","why":"Chốt."},{"p":3,"kind":"problem","label":"Chưa chắc","why":"Cần kiểm chứng."},{"p":9,"kind":"x","label":"bad","why":""}]}';
-const { tags } = await tagText(fake, text);
-console.log("tagText:", tags.map((t) => `${t.kind}:${t.preview}`));
-console.log("short text ->", (await tagText(fake, "one paragraph")).tags.length, "tags (expect 0)");
-console.log("parseTags garbage ->", parseTags("nope", ["a"]).tags.length);
+const { tags } = await tagText(fake, "Làm được.\n\nBa cách.\n\nChưa chắc API.");
+check("tags keep real paragraphs only", tags.map((t) => t.kind).join() === "conclusion,problem" && splitParagraphs("a\n\nb").length === 2);
+check("a one-paragraph answer is not tagged", (await tagText(fake, "one paragraph")).tags.length === 0);
+check("an unreadable model reply gives no tags", parseTags("nope", ["a"]).tags.length === 0);
 
-import { transcriptContext, wantsTag, runFreeform } from "../src/core/actions.ts";
 const msgs = [
 	{ role: "user" as const, text: "q1" }, { role: "assistant" as const, text: "a1" },
 	{ role: "user" as const, text: "q2" }, { role: "assistant" as const, text: "a2 latest" },
 ];
-const ctxText = transcriptContext(msgs);
-console.log("context labels:", ctxText.match(/\[[^\]]+\]/g));
-console.log("wantsTag:", wantsTag(""), wantsTag("tag it"), wantsTag("translate it"), wantsTag("tagline"));
+check("transcript context labels the messages", (transcriptContext(msgs).match(/\[[^\]]+\]/g)?.length ?? 0) >= 4);
+check("wantsTag", wantsTag("") && wantsTag("tag it") && !wantsTag("translate it") && !wantsTag("tagline"));
 let seen = "";
-await runFreeform(async (sys, user) => ((seen = user), "ok"), msgs, "dịch đoạn gần nhất");
-console.log("freeform prompt has instruction + transcript:", seen.includes("Instruction: dịch đoạn gần nhất") && seen.includes("a2 latest"));
+await runFreeform(async (_sys, user) => ((seen = user), "ok"), msgs, "dịch đoạn gần nhất");
+check("a free-form prompt has the instruction and the chat", seen.includes("Instruction: dịch đoạn gần nhất") && seen.includes("a2 latest"));
 
-import { parseHighlight, spansFor, toPlain, wantsHighlight } from "../src/core/actions.ts";
 const doc = toPlain("**Prompt cache** lưu phần tĩnh. Cache giúp giảm chi phí; phần tĩnh nên đặt ở đầu.");
 const groups = parseHighlight('{"groups":[{"label":"cache","meaning":"m","terms":["prompt cache","Cache","không có trong văn bản"]},{"label":"phần tĩnh","meaning":"m","terms":["phần tĩnh"]},{"label":"bịa","meaning":"m","terms":["xyz"]}]}', doc);
-console.log("groups kept:", groups.map((g) => `${g.label}:${g.terms.length}`), "(expect 2 groups; invented dropped)");
+check("invented phrases and empty groups are dropped", groups.length === 2 && groups[0]!.terms.length === 2);
 const spans = spansFor(doc, groups);
-console.log("spans:", spans.map((s) => `${doc.slice(s.start, s.end)}→g${s.group}`));
-console.log("no overlap:", spans.every((s, i) => i === 0 || spans[i - 1]!.end <= s.start));
-console.log("wantsHighlight:", wantsHighlight("highlight từ khoá"), wantsHighlight("tô màu các cụm"), wantsHighlight("dịch sang tiếng Anh"));
+check("spans do not overlap", spans.length > 0 && spans.every((x, i) => i === 0 || spans[i - 1]!.end <= x.start));
+check("wantsHighlight", wantsHighlight("highlight từ khoá") && wantsHighlight("tô màu các cụm") && !wantsHighlight("dịch sang tiếng Anh"));
 
 // ---- v0.2: colors that persist, jargon memory, steps/evidence, several sessions ----
 import * as fs from "node:fs";
 import * as os from "node:os";
-import { assignColors, addTerms, forgetTerm, loadMemory, saveMemory } from "../src/core/memory.ts";
+import { addTerms, forgetTerm, loadMemory, saveMemory } from "../src/core/memory.ts";
 import { readSteps, stepLine } from "../src/core/steps.ts";
 import { runMulti, splitTerms, glossaryNote, highlightText } from "../src/core/actions.ts";
 
-const check = (name: string, ok: boolean) => console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "taki-test-"));
 
 // 1) same idea keeps its color across requests; a new idea gets a free one
@@ -164,24 +147,29 @@ check("image read from a Claude tool result", ist.length === 1 && ist[0]!.kind =
 fs.rmSync(tdir, { recursive: true, force: true });
 
 // ----- plain: click a phrase, get its sentence without it -----
-import { plainSentence, sentenceAround } from "../src/core/actions.ts";
-import { spanAt } from "../src/adapters/pi/render.ts";
+import { plainSentence, sentenceRange } from "../src/core/actions.ts";
+import { offsetAt } from "../src/adapters/pi/render.ts";
 {
 	const pl = toPlain("Caching saves money. A cache miss is billed at the full price. Check the hit rate.");
 	const at = pl.indexOf("cache miss");
-	check("sentenceAround: middle sentence", sentenceAround(pl, at) === "A cache miss is billed at the full price.");
-	check("sentenceAround: first sentence", sentenceAround(pl, 3) === "Caching saves money.");
-	check("sentenceAround: last sentence", sentenceAround(pl, pl.length - 3) === "Check the hit rate.");
+	const sentence = (i: number) => pl.slice(...sentenceRange(pl, i));
+	check("sentence: middle", sentence(at) === "A cache miss is billed at the full price.");
+	check("sentence: first", sentence(3) === "Caching saves money.");
+	check("sentence: last", sentence(pl.length - 3) === "Check the hit rate.");
 	const sp = spansFor(pl, [{ label: "Miss", meaning: "m", terms: ["cache miss", "hit rate"], color: 0 }]);
 	const w = 50;
 	// find the row and column of "cache miss" by wrapping the same way
 	const rows = (await import("@earendil-works/pi-tui")).wrapTextWithAnsi(pl, w);
 	const row = rows.findIndex((r) => r.includes("cache miss"));
 	const col = rows[row]!.indexOf("cache miss") + 2;
-	const hit = spanAt(pl, sp, w, col, row);
-	check("spanAt finds the phrase under the pointer", !!hit && pl.slice(hit.start, hit.end) === "cache miss");
-	check("spanAt: plain text is not a hit", spanAt(pl, sp, w, 0, 0) === undefined);
-	check("spanAt: past the end of the line is not a hit", spanAt(pl, sp, w, 200, row) === undefined);
+	const under = (x: number, y: number) => {
+		const o = offsetAt(pl, w, x, y);
+		return o === undefined ? undefined : sp.find((z) => o >= z.start && o < z.end);
+	};
+	const hit = under(col, row);
+	check("click: finds the phrase under the pointer", !!hit && pl.slice(hit.start, hit.end) === "cache miss");
+	check("click: plain text is not a phrase", under(0, 0) === undefined);
+	check("click: past the end of the line is nothing", offsetAt(pl, w, 200, row) === undefined);
 	const answers = ["Using the saved copy fails, so you pay the full price.", '{"same":true,"why":"same facts"}'];
 	const seen: string[] = [];
 	const r = await plainSentence(async (sys, user) => (seen.push(user), answers.shift()!), pl, "cache miss", "A cache miss is billed at the full price.");
@@ -198,7 +186,7 @@ import { clearSwap, setSwap, swapsOf, viewOf } from "../src/adapters/pi/render.t
 {
 	const pl = "Caching saves money. A cache miss is billed at the full price. Check the hit rate.";
 	const sp = spansFor(pl, [{ label: "g", meaning: "m", terms: ["cache miss", "hit rate", "money"], color: 0 }]);
-	const [a, b] = (await import("../src/core/actions.ts")).sentenceRange(pl, pl.indexOf("cache miss"));
+	const [a, b] = sentenceRange(pl, pl.indexOf("cache miss"));
 	check("sentenceRange excludes the neighbours", pl.slice(a, b) === "A cache miss is billed at the full price.");
 	const v0 = viewOf(pl, sp, []);
 	check("view without swaps is the passage", v0.text === pl && v0.spans.length === 3 && v0.marks.length === 0);
@@ -210,3 +198,5 @@ import { clearSwap, setSwap, swapsOf, viewOf } from "../src/adapters/pi/render.t
 	setSwap(pl, sw);
 	check("swap store keeps and clears", swapsOf(pl).length === 1 && (clearSwap(pl, a), swapsOf(pl).length === 0));
 }
+
+if (failed) process.exitCode = 1;

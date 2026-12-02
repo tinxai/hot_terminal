@@ -199,11 +199,3 @@ export function lastAssistant(session: Session): Msg | undefined {
 	for (let i = ms.length - 1; i >= 0; i--) if (ms[i]!.role === "assistant") return ms[i];
 	return undefined;
 }
-
-/** Assistant messages, newest first, for a picker. */
-export function recentAssistant(session: Session, limit = 15): Msg[] {
-	return readMessages(session)
-		.filter((m) => m.role === "assistant")
-		.reverse()
-		.slice(0, limit);
-}

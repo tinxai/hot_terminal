@@ -51,17 +51,6 @@ export const paint = (group: number, text: string) => {
 };
 export const NUM = ["①", "②", "③", "④", "⑤", "⑥"];
 
-export function paintedText(plain: string, spans: Span[]): string {
-	let out = "";
-	let pos = 0;
-	for (const sp of spans) {
-		out += plain.slice(pos, sp.start) + paint(sp.group, plain.slice(sp.start, sp.end));
-		pos = sp.end;
-	}
-	return out + plain.slice(pos);
-}
-
-
 /** Character offset of `plain` under the pointer, given the text wrapped to `width` columns; x, y are local to the text. */
 export function offsetAt(plain: string, width: number, x: number, y: number): number | undefined {
 	const lines = wrapTextWithAnsi(plain, Math.max(1, width));
@@ -82,12 +71,6 @@ export function offsetAt(plain: string, width: number, x: number, y: number): nu
 		return undefined;
 	}
 	return undefined;
-}
-
-/** Which highlighted span is under the pointer. */
-export function spanAt(plain: string, spans: Span[], width: number, x: number, y: number): Span | undefined {
-	const at = offsetAt(plain, width, x, y);
-	return at === undefined ? undefined : spans.find((sp) => at >= sp.start && at < sp.end);
 }
 
 // ---------- a sentence shown again without a phrase, in place ----------

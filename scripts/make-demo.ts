@@ -110,8 +110,6 @@ const groups = [
 ];
 const highlight = () => render(highlightCard({ instruction: "highlight the hard terms", source: src, plain: text, groups, spans: spansFor(text, groups) }, theme), COLS);
 
-const ccAnswer = [`${orange("●")} ${mute("Read(src/client.ts)")}`, "", ...wrap(text, COLS - 8).map((l, i) => (i === 0 ? `${orange("●")} ${l}` : `  ${l}`))];
-
 const tags = render(
 	tagCard(
 		{
@@ -150,16 +148,27 @@ const rewrite = (original: string, shown: string, state: "busy" | "same") => {
 const TTL = "The cached data remains available only for a limited TTL (time to live) before it expires.";
 const HIT = "A cache hit occurs when a new request begins with the same cached prefix, reducing latency and cost.";
 
-// intro: the problem and the answer to it
-const intro = new Clip("intro", "Claude Code answers… and you do not get it", 17);
-intro.hold(intro.screen(ccAnswer, claude, "", true, orange("> ")), 2);
-intro.hold(intro.screen(ccAnswer, claude, "wait, what is a TTL? a cache hit?", false, orange("> ")), 3.2, { marks: [{ find: "● Prompt caching", to: "before it expires.", label: "Too much jargon" }] });
-intro.caption = "Open Pi next to it. taki reads the same answer";
-intro.type([], "/tag highlight the hard terms", "Ask taki to mark the hard words");
-intro.hold(intro.screen(highlight()), 3, { marks: [{ find: "TTL (time to live) ", label: "Click it" }] });
-rewrite(TTL, "The cached data is kept only for a limited time before it is thrown away.", "same");
-intro.hold(intro.screen(highlight()), 4, { marks: [{ find: "The cached data is kept", to: "thrown away. ✓", label: "Same sentence, plain words" }] });
-clearSwap(text, sentence(TTL)[0]);
+// ask: the agent finished a long job; ask about it in your own words
+const ask = new Clip("ask", "Claude Code finished a long job. What happened?", 17);
+{
+	const work = [
+		...["Read(src/auth.ts)", "Update(src/auth.ts)", "Update(src/session.ts)", "Bash(npm test)  ⎿ 12 passed", "Bash(npm run migrate)  ⎿ error: no DATABASE_URL"].map((t) => `${orange("●")} ${mute(t)}`),
+		"",
+		...wrap("Refactored token refresh to rotate on each use and moved session state server side. The migration did not run because DATABASE_URL is unset; existing sessions remain valid until expiry unless revoked.", COLS - 8).map((l, i) => (i === 0 ? `${orange("●")} ${l}` : `  ${l}`)),
+	];
+	ask.hold(ask.screen(work, claude, "", true, orange("> ")), 3.6, { marks: [{ find: "● Read(src/auth.ts)", to: "unless revoked.", label: "A lot happened" }] });
+	ask.caption = "Ask taki in the pane next to it";
+	ask.type([], "what did it change, and what must I do?", "1 · Ask in your own words");
+	ask.hold(ask.screen([], working("ASKING")), 0.8);
+	const reply = [
+		dim("── taki · claude · my-app ──"),
+		"\x1b[1mChanged:\x1b[22m login tokens are now replaced every time they are used.",
+		"\x1b[1mNot done:\x1b[22m the database update did not run.",
+		"\x1b[1mYou must:\x1b[22m set DATABASE_URL, run it again, and decide whether to sign old users out.",
+		"",
+	];
+	ask.hold(ask.screen(reply), 5, { marks: [{ find: "Changed:", to: "sign old users out.", label: "2 · A short, plain answer" }] });
+}
 
 const tag = new Clip("tag", "Tags: what is each paragraph?", 16);
 tag.type([], "/tag", "1 · Type /tag");
@@ -246,7 +255,7 @@ many.hold(many.screen(summary, three), 4.5, { marks: [{ find: "Session 1", to: "
 
 // ---------- render ----------
 
-const clips = [intro, tag, hl, click, select, ev, shot, many];
+const clips = [ask, tag, hl, click, select, ev, shot, many];
 const full: string[] = [];
 const ffmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
 const concat = (list: string[], out: string) => {

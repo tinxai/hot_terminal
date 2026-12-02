@@ -5,11 +5,10 @@
   English · <a href="README.vi.md">Tiếng Việt</a>
 </p>
 
-<p align="center"><img src="assets/flow.svg" alt="Your agent writes its session file; taki reads it in a Pi pane beside it" width="800"></p>
+<p align="center"><img src="assets/flow.svg" alt="Your agent writes its session file; taki reads it in a Pi pane beside it" width="900"></p>
 
 taki is a [Pi](https://pi.dev) extension. It reads the chat of **Claude Code, Codex or Pi** (read-only) and shows a colored, plain-language view of it in a pane next to your agent.
 
-<p align="center"><img src="assets/intro.gif" alt="A jargon-heavy answer in Claude Code; in Pi, taki marks the hard words and rewrites the sentence you click" width="820"></p>
 <p align="center"><sub><a href="assets/demo.mp4">Full video (mp4)</a> · sample data, scripted model calls</sub></p>
 
 ## Install
@@ -31,7 +30,13 @@ Put your agent on the left and `pi` on the right.
 
 ## What you get
 
-### Plain words: jargon explained where it is
+### You ask a question about your agent's chat
+
+Type it in your own words in the taki pane. taki reads the chat and answers shortly.
+
+<p align="center"><img src="assets/ask.gif" alt="Claude Code finishes a long job; you ask taki what changed and get a short plain answer" width="820"></p>
+
+### taki rewrites a sentence without its jargon
 
 You hit a word you do not know. Instead of a definition to read somewhere else, taki **rewrites the sentence itself without that word**, keeping its meaning, and shows it in the same place.
 
@@ -49,31 +54,43 @@ You hit a word you do not know. Instead of a definition to read somewhere else, 
 - Click the new sentence to get the original back.
 - taki can only redraw its own highlight card. For text elsewhere on screen, the plain version appears as a new card below.
 
-### Tags: what is each paragraph?
+### taki labels each paragraph of an answer
 
 <p align="center"><img src="assets/tag.gif" alt="Type /tag, pick a session, each paragraph gets a label" width="820"></p>
 
-### Highlight: same color, same idea
+### taki colors the phrases that share one idea
 
 Different words for one idea get one color, and keep it the next time you ask.
 
 <p align="center"><img src="assets/highlight.gif" alt="Highlight the hard terms; one color per idea" width="820"></p>
 
-### Evidence: did it really do that?
+### taki shows the tool calls behind a claim
 
 Under a claim, the agent's real tool calls. `⚠` is the model's guess at what no step shows.
 
 <p align="center"><img src="assets/evidence.gif" alt="Tool calls shown under a tag" width="820"></p>
 
-### Screenshots: boxes in the same color
+### taki boxes your agent's screenshot in matching colors
 
 If the agent saw a screenshot, taki boxes where each idea shows up. Needs a model that accepts images. The boxes are the model's guess, so check them.
 
 <p align="center"><img src="assets/screenshot.gif" alt="Boxes on a screenshot in the colors of the highlighted ideas" width="820"></p>
 
-### Several agents at once
+### You ask several agents one question
+
+You add sessions once with `/tag add`, then every question goes to all of them.
 
 <p align="center"><img src="assets/sessions.gif" alt="Add several sessions and ask once" width="820"></p>
+
+### Claude Code and Codex send requests to taki
+
+You stay in your agent and say *"use taki to highlight your last answer"*. The result appears in the Pi pane.
+
+```bash
+npm run skills        # installs the skill into Claude Code and Codex (the ones you have)
+```
+
+Then open `pi` in another pane and start a new agent session. Codex may ask you to approve the command, because it writes outside your project. Asked this way, taki reads the chat as it was before your request, and tags show no tool evidence.
 
 ## Commands
 
@@ -99,7 +116,7 @@ If the agent saw a screenshot, taki boxes where each idea shows up. Needs a mode
 - A rewrite or a `✓` can be wrong.
 
 <details>
-<summary><b>Options, Claude Code skill, troubleshooting</b></summary>
+<summary><b>Options, troubleshooting</b></summary>
 
 **Options** (environment variables)
 
@@ -110,13 +127,6 @@ If the agent saw a screenshot, taki boxes where each idea shows up. Needs a mode
 | `PI_IMAGE_PROTOCOL=kitty` or `iterm2` | force real images |
 | `TAKI_DEBUG=1` | log to `/tmp/taki.log` |
 
-**Ask from inside Claude Code** (then say *"use pi to highlight the last answer"*)
-
-```bash
-mkdir -p ~/.claude/skills/taki && cp skills/claude-code/SKILL.md ~/.claude/skills/taki/
-echo 'export TAKI_DIR="/path/to/taki"' >> ~/.zshrc
-```
-
 **Troubleshooting**
 
 - No `/tag` in Pi: run `pi list`; it should show the taki folder.
@@ -126,7 +136,7 @@ echo 'export TAKI_DIR="/path/to/taki"' >> ~/.zshrc
 
 **Files:** memory in `~/.taki/memory.json`, annotated pictures in `~/.taki/img/` (never deleted by taki).
 
-**Tested on** macOS, Pi 1.7.0, Herdr inside WezTerm. Clicks and selection were tested with simulated mouse input. Not tested: images in other terminals, Claude Code triggering the skill by itself. There is no Codex skill yet.
+**Tested on** macOS, Pi 1.7.0, Herdr inside WezTerm. Clicks and selection were tested with simulated mouse input. The skill was triggered by one sentence in Claude Code and in Codex (non-interactive runs). Not tested: images in other terminals.
 
 **Develop:** `npm test` · `npm run typecheck` · `npm run demo` (needs `rsvg-convert` and `ffmpeg`).
 

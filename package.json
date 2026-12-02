@@ -4,6 +4,7 @@
   "description": "Tag, highlight and explain your coding agent's chat. Reads Claude Code, Codex and Pi sessions; shows the result in a Pi pane.",
   "scripts": {
     "typecheck": "tsc -p .",
+    "skills": "node bin/install-skills.mjs",
     "test": "tsx tests/core.test.ts",
     "demo": "tsx scripts/make-demo.ts"
   },

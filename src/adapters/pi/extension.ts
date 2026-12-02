@@ -26,7 +26,7 @@ import { EXPLAIN_SYSTEM, explainPrompt, highlightText, plainSentence, sentenceRa
 import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
 import { annotateShots, itemsFromGroups, itemsFromTags } from "../../core/annotate.ts";
 import { readSteps } from "../../core/steps.ts";
-import { lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
+import { beforeRequest, lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
 import type { Complete, Msg, Session, Shot, Source, Step } from "../../core/types.ts";
 import { type CardData, clearSwap, type HighlightCardData, highlightCard, setSwap, swapsOf, tagCard, type TextCardData, textCard } from "./render.ts";
 
@@ -510,7 +510,7 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	/** Run one request: tag the latest answer, or do what the instruction says with the recent chat. */
-	async function run(ctx: ExtensionContext, msgs: Msg[], instruction: string, session?: Session) {
+	async function run(ctx: ExtensionContext, msgs: Msg[], instruction: string, session?: Session, fromAgent = false) {
 		lastCtx = ctx;
 		const source = session ? sourceOf(session, msgs) : undefined;
 		const lastText = [...msgs].reverse().find((m) => m.role === "assistant")?.text;
@@ -518,11 +518,11 @@ export default function (pi: ExtensionAPI) {
 		ctx.ui.notify(wantsTag(instruction) ? "Tagging…" : `${instruction.slice(0, 40)}…`, "info");
 		try {
 			if (wantsTag(instruction)) {
-				if (!(await tagAndAppend(ctx, lastText, source, session))) ctx.ui.notify("Nothing worth tagging (too short?)", "info");
+				if (!(await tagAndAppend(ctx, lastText, source, fromAgent ? undefined : session))) ctx.ui.notify("Nothing worth tagging (too short?)", "info");
 			} else if (wantsHighlight(instruction)) {
 				let steps: Step[] = [];
 				try {
-					steps = session ? readSteps(session) : [];
+					steps = session && !fromAgent ? readSteps(session) : [];
 				} catch {}
 				const h = await withBusy(ctx, "highlight", () =>
 					highlightText(completer(ctx), lastText, instruction, { memory: mem, sessionId: session?.id ?? "local", steps, vision: hasVision(ctx) }),
@@ -749,8 +749,10 @@ export default function (pi: ExtensionAPI) {
 					const instruction = String(req.instruction ?? "").trim();
 					ctx.ui.notify(`taki ← ${session.agent}: ${instruction.slice(0, 60) || "tag"}`, "info");
 					log(`inbox request from ${session.agent}: ${instruction.slice(0, 80)}`);
-					const msgs = readMessages(session);
-					await run(ctx, msgs, instruction, session);
+					// the agent's latest turn is the one that sent this request: read the chat as it was before it.
+					// Tool evidence is skipped, since the latest turn would only show the send command.
+					const msgs = beforeRequest(readMessages(session), Number(req.createdAt) || undefined);
+					await run(ctx, msgs, instruction, session, true);
 				}
 			})
 			.catch((e) => log(`inbox error: ${e?.message ?? e}`));

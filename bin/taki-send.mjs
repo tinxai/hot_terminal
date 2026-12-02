@@ -2,7 +2,8 @@
 /**
  * Send a request to the Pi pane that runs taki. Used by the Claude Code skill (and anything else that can run a command).
  * Usage: taki-send.mjs [--agent claude|codex] "what to do with the recent chat"
- * The session is the calling agent's own: the newest-modified transcript of that agent (it was just written to).
+ * The session is the calling agent's own, found by the id the agent puts in the environment;
+ * without it, the newest-modified transcript of that agent.
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -18,7 +19,9 @@ for (let i = 0; i < args.length; i++) {
 }
 const instruction = words.join(" ").trim();
 
-const [session] = listSessions({ limit: 1, agents: [agent] });
+const ownId = agent === "codex" ? process.env.CODEX_THREAD_ID : process.env.CLAUDE_CODE_SESSION_ID;
+const sessions = listSessions({ limit: ownId ? 200 : 1, agents: [agent] });
+const session = sessions.find((x) => x.id === ownId) ?? sessions[0];
 if (!session) {
 	console.error(`taki: no ${agent} session found`);
 	process.exit(1);

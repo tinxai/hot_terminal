@@ -82,6 +82,8 @@ function sessionInfo(agent: Agent, file: string, mtimeMs: number): Session | und
 			const o = parse(readFirstLine(file));
 			const p = o?.payload;
 			if (o?.type !== "session_meta" || !p) return undefined;
+			// helper runs Codex starts on its own (approval review, sub-agents) are not a chat the user had
+			if (p.source?.subagent) return undefined;
 			return { agent, id: String(p.id ?? p.session_id ?? path.basename(file)), path: file, cwd: String(p.cwd ?? ""), mtimeMs };
 		}
 		if (agent === "pi") {
@@ -142,7 +144,8 @@ function textOf(content: unknown, types: string[]): string {
 }
 
 function claudeMsg(o: any): Msg | undefined {
-	if (o?.isSidechain) return undefined;
+	// isMeta: text Claude Code adds by itself, such as a skill's instructions
+	if (o?.isSidechain || o?.isMeta) return undefined;
 	if (o?.type === "assistant") {
 		const text = textOf(o.message?.content, ["text"]);
 		return text ? { role: "assistant", text, ts: o.timestamp } : undefined;
@@ -166,7 +169,7 @@ function codexMsg(o: any): Msg | undefined {
 	if (role === "user") {
 		const text = textOf(o.payload.content, ["input_text"]);
 		// Codex injects environment/instruction blocks as user messages; skip those
-		if (!text || /^\s*<(environment_context|user_instructions|permissions)/.test(text)) return undefined;
+		if (!text || /^\s*<(environment_context|user_instructions|permissions|skill)/.test(text)) return undefined;
 		return { role, text, ts: o.timestamp };
 	}
 	return undefined;
@@ -198,4 +201,14 @@ export function lastAssistant(session: Session): Msg | undefined {
 	const ms = readMessages(session);
 	for (let i = ms.length - 1; i >= 0; i--) if (ms[i]!.role === "assistant") return ms[i];
 	return undefined;
+}
+
+/** The chat as it was before the user turn that sent a request at `createdAt` (ms), so the sending itself is left out. */
+export function beforeRequest(msgs: Msg[], createdAt?: number): Msg[] {
+	if (!createdAt) return msgs;
+	let i = msgs.length - 1;
+	while (i >= 0 && !(msgs[i]!.role === "user" && msgs[i]!.ts && Date.parse(msgs[i]!.ts!) <= createdAt)) i--;
+	while (i > 0 && msgs[i - 1]!.role === "user") i--;
+	const before = msgs.slice(0, Math.max(0, i));
+	return before.some((m) => m.role === "assistant") ? before : msgs;
 }

@@ -199,4 +199,26 @@ import { clearSwap, setSwap, swapsOf, viewOf } from "../src/adapters/pi/render.t
 	check("swap store keeps and clears", swapsOf(pl).length === 1 && (clearSwap(pl, a), swapsOf(pl).length === 0));
 }
 
+// ----- Codex helper sessions are not listed -----
+import { listSessions } from "../src/core/transcripts.ts";
+{
+	const home = fs.mkdtempSync(path.join(os.tmpdir(), "taki-home-"));
+	const day = path.join(home, ".codex", "sessions", "2026", "01", "01");
+	fs.mkdirSync(day, { recursive: true });
+	const meta = (id: string, source: unknown) => `${JSON.stringify({ type: "session_meta", payload: { id, cwd: "/x", source } })}\n`;
+	fs.writeFileSync(path.join(day, "rollout-user.jsonl"), meta("user", "exec"));
+	fs.writeFileSync(path.join(day, "rollout-guard.jsonl"), meta("guard", { subagent: { other: "guardian" } }));
+	check("codex approval-review sessions are skipped", listSessions({ home }).map((x) => x.id).join() === "user");
+	fs.rmSync(home, { recursive: true, force: true });
+}
+
+// ----- a request sent by an agent reads the chat from before that request -----
+import { beforeRequest } from "../src/core/transcripts.ts";
+{
+	const m = (role: "user" | "assistant", text: string, sec: number) => ({ role, text, ts: new Date(sec * 1000).toISOString() });
+	const chat = [m("user", "explain", 1), m("assistant", "the answer", 2), m("user", "use taki on it", 3), m("assistant", "sending…", 4), m("assistant", "sent", 6)];
+	check("the sending turn is left out", beforeRequest(chat, 5000).map((x) => x.text).join() === "explain,the answer");
+	check("nothing earlier to read: keep the chat", beforeRequest(chat.slice(2), 5000).length === 3);
+}
+
 if (failed) process.exitCode = 1;

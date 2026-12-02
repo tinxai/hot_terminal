@@ -1,5 +1,5 @@
 /**
- * What taki remembers between requests: which color each idea got in a session (so "cache" stays orange),
+ * What tax remembers between requests: which color each idea got in a session (so "cache" stays orange),
  * and which jargon terms were already explained (so they are not explained twice).
  */
 import * as fs from "node:fs";
@@ -17,7 +17,7 @@ export interface Memory {
 	glossary: string[];
 }
 
-export const MEMORY_FILE = path.join(os.homedir(), ".taki", "memory.json");
+export const MEMORY_FILE = path.join(os.homedir(), ".tax", "memory.json");
 const COLORS = 6;
 const MAX_CONCEPTS = 12;
 const MAX_TERMS = 300;

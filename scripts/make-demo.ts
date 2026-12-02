@@ -13,13 +13,13 @@ import { clearSwap, codeCard, highlightCard, NUM, paint, setNote, setSwap, tagCa
 import { type Mark, type Overlay, render, svgFromLines, theme } from "./lib.ts";
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
-const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "taki-demo-"));
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "tax-demo-"));
 const COLS = 92;
 
 // ---------- screen pieces ----------
 
 const pill = (bg: number, fg: number, text: string) => `\x1b[48;5;${bg}m\x1b[38;5;${fg}m\x1b[1m ${text} \x1b[0m`;
-const head = pill(238, 75, "TAKI");
+const head = pill(238, 75, "TAX");
 const dim = (s: string) => `\x1b[38;5;244m${s}\x1b[0m`;
 const mute = (s: string) => `\x1b[38;5;250m${s}\x1b[0m`;
 const orange = (s: string) => `\x1b[38;5;208m${s}\x1b[0m`;
@@ -157,11 +157,11 @@ const ask = new Clip("ask", "Claude Code finished a long job. What happened?", 1
 		...wrap("Refactored token refresh to rotate on each use and moved session state server side. The migration did not run because DATABASE_URL is unset; existing sessions remain valid until expiry unless revoked.", COLS - 8).map((l, i) => (i === 0 ? `${orange("●")} ${l}` : `  ${l}`)),
 	];
 	ask.hold(ask.screen(work, claude, "", true, orange("> ")), 3.6, { marks: [{ find: "● Read(src/auth.ts)", to: "unless revoked.", label: "A lot happened" }] });
-	ask.caption = "Ask taki in the pane next to it";
+	ask.caption = "Ask tax in the pane next to it";
 	ask.type([], "what did it change, and what must I do?", "1 · Ask in your own words");
 	ask.hold(ask.screen([], working("ASKING")), 0.8);
 	const reply = [
-		dim("── taki · claude · my-app ──"),
+		dim("── tax · claude · my-app ──"),
 		"\x1b[1mChanged:\x1b[22m login tokens are now replaced every time they are used.",
 		"\x1b[1mNot done:\x1b[22m the database update did not run.",
 		"\x1b[1mYou must:\x1b[22m set DATABASE_URL, run it again, and decide whether to sign old users out.",
@@ -172,7 +172,7 @@ const ask = new Clip("ask", "Claude Code finished a long job. What happened?", 1
 
 const tag = new Clip("tag", "Tags: what is each paragraph?", 16);
 tag.type([], "/tax", "1 · Type /tax");
-tag.hold([cap(` ${tag.caption}`), ...Array(2).fill(""), ...picker("taki · pick a session", undefined, 0)], 2.8, { marks: [{ find: "▸ claude", to: "▸ claude", label: "2 · Pick your agent's session" }] });
+tag.hold([cap(` ${tag.caption}`), ...Array(2).fill(""), ...picker("tax · pick a session", undefined, 0)], 2.8, { marks: [{ find: "▸ claude", to: "▸ claude", label: "2 · Pick your agent's session" }] });
 tag.hold(tag.screen([], working("TAGGING")), 0.8);
 tag.hold(tag.screen(tags), 3.2, { marks: [{ find: " ✓ WHAT IT IS ", label: "3 · A label per paragraph" }] });
 tag.hold(tag.screen(tags), 3.2, { marks: [{ find: "↳ The start of your prompt", to: "↳ The start of your prompt", label: "and why, in plain words" }] });
@@ -242,10 +242,10 @@ const shot = new Clip("screenshot", "Screenshots: boxes in the same color as the
 const many = new Clip("sessions", "Several agents at once", 15);
 many.type([], "/tax add", "1 · Add sessions");
 for (const [ticks, sel] of [[[true, false, false], 1], [[true, true, false], 2], [[true, true, true], 2]] as const)
-	many.hold([cap(` ${many.caption}`), ...Array(2).fill(""), ...picker("taki · add sessions · Space tick · Enter add", [...ticks], sel)], 1.1, { marks: [{ find: "[x] claude", label: "2 · Space ticks each one" }] });
+	many.hold([cap(` ${many.caption}`), ...Array(2).fill(""), ...picker("tax · add sessions · Space tick · Enter add", [...ticks], sel)], 1.1, { marks: [{ find: "[x] claude", label: "2 · Space ticks each one" }] });
 many.type([], "summarize each in one line", "3 · Ask once", three);
 const summary = [
-	dim("── taki · 3 sessions ──"),
+	dim("── tax · 3 sessions ──"),
 	"\x1b[1mSession 1 (my-app):\x1b[22m explained prompt caching; nothing changed in the code.",
 	"\x1b[1mSession 2 (api):\x1b[22m added the /orders route and a migration; not deployed yet.",
 	"\x1b[1mSession 3 (docs):\x1b[22m rewrote the install steps; links still unchecked.",
@@ -301,7 +301,7 @@ for (const clip of clips) {
 		while (lines.length < clip.rows) lines.push("");
 		const svg = path.join(WORK, `${clip.name}-${String(i).padStart(3, "0")}.svg`);
 		const png = svg.replace(/svg$/, "png");
-		fs.writeFileSync(svg, svgFromLines(lines, { cols: COLS, title: "taki", images: f.images, marks: f.marks, keys: f.keys }));
+		fs.writeFileSync(svg, svgFromLines(lines, { cols: COLS, title: "tax", images: f.images, marks: f.marks, keys: f.keys }));
 		execFileSync("rsvg-convert", ["-w", "1280", "-o", png, svg]);
 		list.push(`file '${png}'`, `duration ${f.dur}`);
 	});

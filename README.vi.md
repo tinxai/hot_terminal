@@ -1,13 +1,12 @@
-<p align="center"><img src="assets/logo.svg" alt="taki, command /tax" width="520"></p>
+<p align="center"><img src="assets/logo.svg" alt="tax: tag and explain" width="520"></p>
 
 <p align="center">
-  <b>Giúp câu trả lời của coding agent dễ đọc, và giải thích thuật ngữ ngay tại chỗ nó xuất hiện.</b><br>
-  <a href="README.md">English</a> · Tiếng Việt
+  <b>Giúp câu trả lời của coding agent dễ đọc, và giải thích thuật ngữ ngay tại chỗ nó xuất hiện.</b>
 </p>
 
-<p align="center"><img src="assets/flow.vi.svg" alt="Agent ghi file session; taki đọc nó trong một pane Pi bên cạnh" width="900"></p>
+<p align="center"><img src="assets/flow.vi.svg" alt="Agent ghi file session; tax đọc nó trong một pane Pi bên cạnh" width="900"></p>
 
-taki là extension của [Pi](https://pi.dev). Nó đọc chat của **Claude Code, Codex hoặc Pi** (chỉ đọc) rồi hiện bản có màu, lời dễ hiểu trong một pane cạnh agent của bạn.
+tax là extension của [Pi](https://pi.dev). Nó đọc chat của **Claude Code, Codex hoặc Pi** (chỉ đọc) rồi hiện bản có màu, lời dễ hiểu trong một pane cạnh agent của bạn.
 
 <p align="center"><sub><a href="assets/demo.mp4">Video đầy đủ (mp4)</a> · dữ liệu mẫu, lời gọi model được dựng sẵn</sub></p>
 
@@ -32,13 +31,13 @@ pi install "$PWD"     # từ giờ mọi `pi` đều có /tax
 
 ### Bạn hỏi về cuộc chat của agent
 
-Gõ bằng lời của bạn trong pane taki. taki đọc cuộc chat và trả lời ngắn gọn.
+Gõ bằng lời của bạn trong pane tax. tax đọc cuộc chat và trả lời ngắn gọn.
 
-<p align="center"><img src="assets/ask.gif" alt="Claude Code làm xong một việc dài; bạn hỏi taki đã đổi gì và nhận câu trả lời ngắn, dễ hiểu" width="820"></p>
+<p align="center"><img src="assets/ask.gif" alt="Claude Code làm xong một việc dài; bạn hỏi tax đã đổi gì và nhận câu trả lời ngắn, dễ hiểu" width="820"></p>
 
-### taki giải thích code mà agent đã viết
+### tax giải thích code mà agent đã viết
 
-AI viết code bạn không theo kịp? Hỏi đúng phần bạn cần, ví dụ `/tax giải thích đoạn code tạo ra nút Sign in`. taki tìm nó trong những gì agent đã sửa (hoặc trong thư mục dự án), tô màu các dòng theo công dụng, và giải thích dòng nào bạn bấm vào.
+AI viết code bạn không theo kịp? Hỏi đúng phần bạn cần, ví dụ `/tax giải thích đoạn code tạo ra nút Sign in`. tax tìm nó trong những gì agent đã sửa (hoặc trong thư mục dự án), tô màu các dòng theo công dụng, và giải thích dòng nào bạn bấm vào.
 
 <p align="center"><img src="assets/code.gif" alt="Hỏi code đằng sau một nút; các dòng được tô theo công dụng và giải thích khi bấm" width="820"></p>
 
@@ -46,9 +45,9 @@ AI viết code bạn không theo kịp? Hỏi đúng phần bạn cần, ví d�
 - Các file ghi dưới thẻ được gửi cho model của bạn. File `.env`, khoá và credential không bao giờ được đọc.
 - Nó giải thích code, không chấm code và không tìm bug.
 
-### taki viết lại câu, bỏ thuật ngữ
+### tax viết lại câu, bỏ thuật ngữ
 
-Bạn gặp một từ không biết. Thay vì đưa định nghĩa để bạn đọc ở chỗ khác, taki **viết lại chính câu đó, không còn từ ấy**, giữ nguyên nghĩa, và hiện ngay đúng vị trí cũ.
+Bạn gặp một từ không biết. Thay vì đưa định nghĩa để bạn đọc ở chỗ khác, tax **viết lại chính câu đó, không còn từ ấy**, giữ nguyên nghĩa, và hiện ngay đúng vị trí cũ.
 
 <p align="center"><img src="assets/plain.vi.svg" alt="Trước: câu có TTL. Sau khi bấm: câu đó bằng lời dễ hiểu" width="840"></p>
 
@@ -62,27 +61,27 @@ Bạn gặp một từ không biết. Thay vì đưa định nghĩa để bạn 
 
 - `✓` = lượt gọi model thứ hai đồng ý là giữ nghĩa. `⚠` = có thể không.
 - Bấm vào câu mới để lấy lại câu gốc.
-- taki chỉ vẽ lại được trong thẻ highlight của nó. Với chữ ở chỗ khác trên màn hình, bản dễ hiểu hiện thành thẻ mới bên dưới.
+- tax chỉ vẽ lại được trong thẻ highlight của nó. Với chữ ở chỗ khác trên màn hình, bản dễ hiểu hiện thành thẻ mới bên dưới.
 
-### taki gắn nhãn cho từng đoạn của câu trả lời
+### tax gắn nhãn cho từng đoạn của câu trả lời
 
 <p align="center"><img src="assets/tag.gif" alt="Gõ /tax, chọn session, mỗi đoạn có nhãn" width="820"></p>
 
-### taki tô cùng màu các cụm cùng một ý
+### tax tô cùng màu các cụm cùng một ý
 
 Nhiều cách gọi của một ý dùng chung một màu, và lần hỏi sau vẫn giữ màu đó.
 
 <p align="center"><img src="assets/highlight.gif" alt="Đánh dấu từ khó; mỗi ý một màu" width="820"></p>
 
-### taki cho bạn xem tool call đằng sau một khẳng định
+### tax cho bạn xem tool call đằng sau một khẳng định
 
 Dưới mỗi khẳng định là các tool call thật của agent. `⚠` là model đoán điều chưa bước nào chứng minh.
 
 <p align="center"><img src="assets/evidence.gif" alt="Tool call hiện dưới tag" width="820"></p>
 
-### taki khoanh ảnh chụp của agent bằng màu tương ứng
+### tax khoanh ảnh chụp của agent bằng màu tương ứng
 
-Nếu agent đã xem ảnh chụp, taki khoanh chỗ mỗi ý xuất hiện. Cần model nhận ảnh. Khung là model đoán, hãy kiểm tra lại.
+Nếu agent đã xem ảnh chụp, tax khoanh chỗ mỗi ý xuất hiện. Cần model nhận ảnh. Khung là model đoán, hãy kiểm tra lại.
 
 <p align="center"><img src="assets/screenshot.gif" alt="Khung trên ảnh cùng màu với ý đã tô" width="820"></p>
 
@@ -92,15 +91,15 @@ Bạn thêm session một lần bằng `/tax add`, rồi mỗi câu hỏi đi t�
 
 <p align="center"><img src="assets/sessions.gif" alt="Thêm nhiều session và hỏi một lần" width="820"></p>
 
-### Claude Code và Codex gửi yêu cầu cho taki
+### Claude Code và Codex gửi yêu cầu cho tax
 
-Bạn vẫn ở trong agent và nói *"dùng taki để highlight câu trả lời vừa rồi"*. Kết quả hiện trong pane Pi.
+Bạn vẫn ở trong agent và nói *"dùng tax để highlight câu trả lời vừa rồi"*. Kết quả hiện trong pane Pi.
 
 ```bash
 npm run skills        # cài skill vào Claude Code và Codex (cái nào bạn có)
 ```
 
-Sau đó mở `pi` ở pane khác, gõ `/tax` một lần và mở phiên agent mới. Codex có thể hỏi bạn cho phép lệnh, vì nó ghi ra ngoài dự án. Gọi theo cách này, taki đọc cuộc chat như trước lúc bạn yêu cầu, và tag không kèm bằng chứng tool.
+Sau đó mở `pi` ở pane khác, gõ `/tax` một lần và mở phiên agent mới. Codex có thể hỏi bạn cho phép lệnh, vì nó ghi ra ngoài dự án. Gọi theo cách này, tax đọc cuộc chat như trước lúc bạn yêu cầu, và tag không kèm bằng chứng tool.
 
 ## Lệnh
 
@@ -114,15 +113,15 @@ Sau đó mở `pi` ở pane khác, gõ `/tax` một lần và mở phiên agent 
 | `/tax all <yêu cầu>` | hỏi tất cả |
 | `/tax plain [cụm]` | viết lại dễ hiểu, không cần chuột |
 | `/tax terms` · `/tax know <từ>` · `/tax forget <từ>` | những từ đã được giải thích |
-| `/tax off` · `/tax on` | tắt / bật việc gõ thường đi vào taki |
+| `/tax off` · `/tax on` | tắt / bật việc gõ thường đi vào tax |
 | `/tax auto` | bật/tắt tag tự động cho câu trả lời của Pi |
 
 ## Cần biết
 
-- Chữ gõ thường chỉ đi vào taki sau khi bạn dùng `/tax` trong Pi đó, và yêu cầu từ agent đi tới Pi bạn dùng `/tax` gần nhất.
+- Chữ gõ thường chỉ đi vào tax sau khi bạn dùng `/tax` trong Pi đó, và yêu cầu từ agent đi tới Pi bạn dùng `/tax` gần nhất.
 - Mỗi thao tác gọi model Pi đang dùng nên tính vào tài khoản của bạn. Một lần viết lại là hai lượt gọi. Câu trả lời của Pi được tag tự động (`/tax auto` để tắt).
 - Bấm và bôi đen cần chế độ fullscreen mặc định của Pi.
-- taki thấy 10 tin nhắn cuối của một session (nhiều session thì mỗi cái 4), tin dài bị cắt.
+- tax thấy 10 tin nhắn cuối của một session (nhiều session thì mỗi cái 4), tin dài bị cắt.
 - Không gửi gì ngược lại agent của bạn.
 - Bản viết lại hoặc dấu `✓` có thể sai.
 
@@ -133,19 +132,19 @@ Sau đó mở `pi` ở pane khác, gõ `/tax` một lần và mở phiên agent 
 
 | Biến | Làm gì |
 |---|---|
-| `TAKI_MODEL="provider/id"` | dùng model khác (rẻ hơn) |
-| `TAKI_IMAGES=0` | vẽ ảnh chụp bằng chữ |
+| `TAX_MODEL="provider/id"` | dùng model khác (rẻ hơn) |
+| `TAX_IMAGES=0` | vẽ ảnh chụp bằng chữ |
 | `PI_IMAGE_PROTOCOL=kitty` hoặc `iterm2` | ép hiện ảnh thật |
-| `TAKI_DEBUG=1` | ghi log vào `/tmp/taki.log` |
+| `TAX_DEBUG=1` | ghi log vào `/tmp/tax.log` |
 
 **Xử lý lỗi**
 
-- Pi không có `/tax`: chạy `pi list`, phải thấy thư mục taki.
+- Pi không có `/tax`: chạy `pi list`, phải thấy thư mục tax.
 - Option+A không làm gì: bôi đen trước, và để ô nhập trống.
 - Không thấy ảnh: model phải nhận ảnh; chỉ lấy 3 ảnh PNG/JPEG mới nhất của lượt cuối.
 - Cập nhật: `git pull && npm install`, rồi `/reload` trong Pi.
 
-**File:** bộ nhớ ở `~/.taki/memory.json`, ảnh đã khoanh ở `~/.taki/img/` (taki không tự xoá).
+**File:** bộ nhớ ở `~/.tax/memory.json`, ảnh đã khoanh ở `~/.tax/img/` (tax không tự xoá).
 
 **Đã thử trên** macOS, Pi 1.7.0, Herdr trong WezTerm. Bấm và bôi đen được thử bằng chuột giả lập. Skill đã được kích hoạt bằng một câu nói trong Claude Code và Codex (chạy không tương tác). Chưa thử: ảnh trên terminal khác.
 
@@ -156,9 +155,9 @@ Sau đó mở `pi` ở pane khác, gõ `/tax` một lần và mở phiên agent 
 ## Trích dẫn và ghi công
 
 ```bibtex
-@software{nguyen2026taki,
+@software{nguyen2026tax,
   author  = {Nguyen, Tin},
-  title   = {taki: tag, highlight and explain your coding agent's chat},
+  title   = {tax: tag, highlight and explain your coding agent's chat},
   year    = {2026},
   version = {0.4.0},
   url     = {https://github.com/tinxai/taki}

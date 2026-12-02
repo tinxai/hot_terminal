@@ -80,7 +80,7 @@ export interface Mark {
 }
 
 const RED = "#ff4d4f";
-const SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
+const SANS = "'Avenir Next', 'Helvetica Neue', sans-serif";
 const plainLine = (l: string) => l.replace(/\x1b\[[0-9;]*m/g, "");
 
 function boxOf(lines: string[], m: Mark): { row: number; col: number; rows: number; cols: number } {

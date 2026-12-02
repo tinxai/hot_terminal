@@ -1,13 +1,12 @@
-<p align="center"><img src="assets/logo.svg" alt="taki, command /tax" width="520"></p>
+<p align="center"><img src="assets/logo.svg" alt="tax: tag and explain" width="520"></p>
 
 <p align="center">
-  <b>Make your coding agent's answers easy to read, and explain jargon right where it appears.</b><br>
-  English · <a href="README.vi.md">Tiếng Việt</a>
+  <b>Make your coding agent's answers easy to read, and explain jargon right where it appears.</b>
 </p>
 
-<p align="center"><img src="assets/flow.svg" alt="Your agent writes its session file; taki reads it in a Pi pane beside it" width="900"></p>
+<p align="center"><img src="assets/flow.svg" alt="Your agent writes its session file; tax reads it in a Pi pane beside it" width="900"></p>
 
-taki is a [Pi](https://pi.dev) extension. It reads the chat of **Claude Code, Codex or Pi** (read-only) and shows a colored, plain-language view of it in a pane next to your agent.
+tax is a [Pi](https://pi.dev) extension. It reads the chat of **Claude Code, Codex or Pi** (read-only) and shows a colored, plain-language view of it in a pane next to your agent.
 
 <p align="center"><sub><a href="assets/demo.mp4">Full video (mp4)</a> · sample data, scripted model calls</sub></p>
 
@@ -32,13 +31,13 @@ Put your agent on the left and `pi` on the right.
 
 ### You ask a question about your agent's chat
 
-Type it in your own words in the taki pane. taki reads the chat and answers shortly.
+Type it in your own words in the tax pane. tax reads the chat and answers shortly.
 
-<p align="center"><img src="assets/ask.gif" alt="Claude Code finishes a long job; you ask taki what changed and get a short plain answer" width="820"></p>
+<p align="center"><img src="assets/ask.gif" alt="Claude Code finishes a long job; you ask tax what changed and get a short plain answer" width="820"></p>
 
-### taki explains the code your agent wrote
+### tax explains the code your agent wrote
 
-AI wrote code you cannot follow? Ask for the part you care about, for example `/tax explain the code that makes the Sign in button`. taki finds it in what the agent edited (or in the project folder), colors the lines by what they are for, and explains a line when you click it.
+AI wrote code you cannot follow? Ask for the part you care about, for example `/tax explain the code that makes the Sign in button`. tax finds it in what the agent edited (or in the project folder), colors the lines by what they are for, and explains a line when you click it.
 
 <p align="center"><img src="assets/code.gif" alt="Ask for the code behind a button; lines are colored by purpose and explained on click" width="820"></p>
 
@@ -46,9 +45,9 @@ AI wrote code you cannot follow? Ask for the part you care about, for example `/
 - The files listed under the card are sent to your model. `.env`, key and credential files are never read.
 - It explains code. It does not judge it or look for bugs.
 
-### taki rewrites a sentence without its jargon
+### tax rewrites a sentence without its jargon
 
-You hit a word you do not know. Instead of a definition to read somewhere else, taki **rewrites the sentence itself without that word**, keeping its meaning, and shows it in the same place.
+You hit a word you do not know. Instead of a definition to read somewhere else, tax **rewrites the sentence itself without that word**, keeping its meaning, and shows it in the same place.
 
 <p align="center"><img src="assets/plain.svg" alt="Before: a sentence with TTL. After clicking: the same sentence in plain words" width="840"></p>
 
@@ -62,27 +61,27 @@ You hit a word you do not know. Instead of a definition to read somewhere else, 
 
 - `✓` = a second model call agrees the meaning is kept. `⚠` = it may not be.
 - Click the new sentence to get the original back.
-- taki can only redraw its own highlight card. For text elsewhere on screen, the plain version appears as a new card below.
+- tax can only redraw its own highlight card. For text elsewhere on screen, the plain version appears as a new card below.
 
-### taki labels each paragraph of an answer
+### tax labels each paragraph of an answer
 
 <p align="center"><img src="assets/tag.gif" alt="Type /tax, pick a session, each paragraph gets a label" width="820"></p>
 
-### taki colors the phrases that share one idea
+### tax colors the phrases that share one idea
 
 Different words for one idea get one color, and keep it the next time you ask.
 
 <p align="center"><img src="assets/highlight.gif" alt="Highlight the hard terms; one color per idea" width="820"></p>
 
-### taki shows the tool calls behind a claim
+### tax shows the tool calls behind a claim
 
 Under a claim, the agent's real tool calls. `⚠` is the model's guess at what no step shows.
 
 <p align="center"><img src="assets/evidence.gif" alt="Tool calls shown under a tag" width="820"></p>
 
-### taki boxes your agent's screenshot in matching colors
+### tax boxes your agent's screenshot in matching colors
 
-If the agent saw a screenshot, taki boxes where each idea shows up. Needs a model that accepts images. The boxes are the model's guess, so check them.
+If the agent saw a screenshot, tax boxes where each idea shows up. Needs a model that accepts images. The boxes are the model's guess, so check them.
 
 <p align="center"><img src="assets/screenshot.gif" alt="Boxes on a screenshot in the colors of the highlighted ideas" width="820"></p>
 
@@ -92,15 +91,15 @@ You add sessions once with `/tax add`, then every question goes to all of them.
 
 <p align="center"><img src="assets/sessions.gif" alt="Add several sessions and ask once" width="820"></p>
 
-### Claude Code and Codex send requests to taki
+### Claude Code and Codex send requests to tax
 
-You stay in your agent and say *"use taki to highlight your last answer"*. The result appears in the Pi pane.
+You stay in your agent and say *"use tax to highlight your last answer"*. The result appears in the Pi pane.
 
 ```bash
 npm run skills        # installs the skill into Claude Code and Codex (the ones you have)
 ```
 
-Then open `pi` in another pane, type `/tax` once and start a new agent session. Codex may ask you to approve the command, because it writes outside your project. Asked this way, taki reads the chat as it was before your request, and tags show no tool evidence.
+Then open `pi` in another pane, type `/tax` once and start a new agent session. Codex may ask you to approve the command, because it writes outside your project. Asked this way, tax reads the chat as it was before your request, and tags show no tool evidence.
 
 ## Commands
 
@@ -114,15 +113,15 @@ Then open `pi` in another pane, type `/tax` once and start a new agent session. 
 | `/tax all <wish>` | ask all of them |
 | `/tax plain [phrase]` | plain version without using the mouse |
 | `/tax terms` · `/tax know <term>` · `/tax forget <term>` | words already explained to you |
-| `/tax off` · `/tax on` | stop / start sending plain typing to taki |
+| `/tax off` · `/tax on` | stop / start sending plain typing to tax |
 | `/tax auto` | automatic tags on Pi's own answers, on/off |
 
 ## Good to know
 
-- Plain typing goes to taki only after you use `/tax` in that Pi, and requests from agents go to the Pi where you used `/tax` last.
+- Plain typing goes to tax only after you use `/tax` in that Pi, and requests from agents go to the Pi where you used `/tax` last.
 - Each action calls the model Pi is using, so it counts against your account. A rewrite is two calls. Pi's own answers are tagged automatically (`/tax auto` turns that off).
 - Click and select need Pi's default fullscreen mode.
-- taki sees the last 10 messages of a session (4 each with several sessions), long ones cut.
+- tax sees the last 10 messages of a session (4 each with several sessions), long ones cut.
 - Nothing is sent back into your agent.
 - A rewrite or a `✓` can be wrong.
 
@@ -133,19 +132,19 @@ Then open `pi` in another pane, type `/tax` once and start a new agent session. 
 
 | Variable | Does |
 |---|---|
-| `TAKI_MODEL="provider/id"` | use another (cheaper) model |
-| `TAKI_IMAGES=0` | draw screenshots as text |
+| `TAX_MODEL="provider/id"` | use another (cheaper) model |
+| `TAX_IMAGES=0` | draw screenshots as text |
 | `PI_IMAGE_PROTOCOL=kitty` or `iterm2` | force real images |
-| `TAKI_DEBUG=1` | log to `/tmp/taki.log` |
+| `TAX_DEBUG=1` | log to `/tmp/tax.log` |
 
 **Troubleshooting**
 
-- No `/tax` in Pi: run `pi list`; it should show the taki folder.
+- No `/tax` in Pi: run `pi list`; it should show the tax folder.
 - Option+A does nothing: select text first, and keep the input box empty.
 - No screenshot shown: the model must accept images; only the 3 newest PNG/JPEG of the latest turn are used.
 - Update: `git pull && npm install`, then `/reload` in Pi.
 
-**Files:** memory in `~/.taki/memory.json`, annotated pictures in `~/.taki/img/` (never deleted by taki).
+**Files:** memory in `~/.tax/memory.json`, annotated pictures in `~/.tax/img/` (never deleted by tax).
 
 **Tested on** macOS, Pi 1.7.0, Herdr inside WezTerm. Clicks and selection were tested with simulated mouse input. The skill was triggered by one sentence in Claude Code and in Codex (non-interactive runs). Not tested: images in other terminals.
 
@@ -156,9 +155,9 @@ Then open `pi` in another pane, type `/tax` once and start a new agent session. 
 ## Cite and credits
 
 ```bibtex
-@software{nguyen2026taki,
+@software{nguyen2026tax,
   author  = {Nguyen, Tin},
-  title   = {taki: tag, highlight and explain your coding agent's chat},
+  title   = {tax: tag, highlight and explain your coding agent's chat},
   year    = {2026},
   version = {0.4.0},
   url     = {https://github.com/tinxai/taki}

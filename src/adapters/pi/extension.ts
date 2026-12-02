@@ -1,15 +1,15 @@
 /**
- * taki: Pi adapter. A thin shell around src/core. One command:
+ * tax: Pi adapter. A thin shell around src/core. One command:
  *   /tax [what to do]  pick a session (Claude Code, Codex, Pi), then say what you want about its recent chat. Empty labels the paragraphs
  *                    of the latest answer; "highlight ..." colors phrases; "explain the code that ..." finds and colors that code;
- *                    anything else is answered freely. The session is remembered, and plain text you type then goes to taki
+ *                    anything else is answered freely. The session is remembered, and plain text you type then goes to tax
  *                    (start with "!" to talk to Pi's own agent; "/tax off" / "/tax on").
  *                    "/tax pick" switches, "/tax here ..." uses this Pi session, Alt+T opens the prompt box.
  *                    "/tax add" / "drop" / "solo" / "all ..." read several sessions at once.
  *                    "/tax plain [phrase]", "/tax terms" / "know <term>" / "forget <term|all>", "/tax auto [now]".
  *   Alt+A (Mac: Option+A)  rewrite the selected text without its jargon.
- * Inbox: other agents drop requests into ~/.taki/inbox (see bin/taki-send.mjs); this extension picks them up and shows the result here.
- * Env: TAKI_MODEL="provider/id" picks a cheaper model; TAKI_DEBUG=1 writes a debug log to /tmp/taki.log.
+ * Inbox: other agents drop requests into ~/.tax/inbox (see bin/tax-send.mjs); this extension picks them up and shows the result here.
+ * Env: TAX_MODEL="provider/id" picks a cheaper model; TAX_DEBUG=1 writes a debug log to /tmp/tax.log.
  */
 import { execSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -28,17 +28,17 @@ import type { Complete, Msg, Session, Shot, Source, Step } from "../../core/type
 import { type CardData, clearSwap, type CodeCardData, codeCard, noteOf, setNote, type HighlightCardData, highlightCard, setSwap, swapsOf, tagCard, type TextCardData, textCard } from "./render.ts";
 
 function log(msg: string) {
-	if (process.env.TAKI_DEBUG !== "1") return;
+	if (process.env.TAX_DEBUG !== "1") return;
 	try {
-		fs.appendFileSync("/tmp/taki.log", `${new Date().toISOString()} ${msg}\n`);
+		fs.appendFileSync("/tmp/tax.log", `${new Date().toISOString()} ${msg}\n`);
 	} catch {}
 }
 
 // ---------- remembered session ----------
 
-const STATE_FILE = path.join(os.homedir(), ".taki", "state.json");
-const INBOX = path.join(os.homedir(), ".taki", "inbox");
-const PI_FILE = path.join(os.homedir(), ".taki", "pi.json");
+const STATE_FILE = path.join(os.homedir(), ".tax", "state.json");
+const INBOX = path.join(os.homedir(), ".tax", "inbox");
+const PI_FILE = path.join(os.homedir(), ".tax", "pi.json");
 
 interface State {
 	session?: Session;
@@ -70,7 +70,7 @@ function saveState(st: State) {
 // ---------- model access ----------
 
 function pickModel(ctx: ExtensionContext) {
-	const spec = process.env.TAKI_MODEL;
+	const spec = process.env.TAX_MODEL;
 	if (spec?.includes("/")) {
 		const [provider, ...rest] = spec.split("/");
 		const found = (ctx.modelRegistry as any).find?.(provider, rest.join("/"));
@@ -218,7 +218,7 @@ class Picker implements Focusable {
 		const lines: string[] = [];
 		if (this.step === "session") {
 			lines.push(
-				t.bold(this.multi ? " taki · add sessions " : " taki · pick a session ") +
+				t.bold(this.multi ? " tax · add sessions " : " tax · pick a session ") +
 					t.fg("dim", this.multi ? " ↑↓ move · Space tick · Enter add · Esc close" : " ↑↓ move · type to filter · Enter select · Esc close"),
 			);
 			lines.push(`${t.fg("accent", "filter ›")} ${this.filter}${this.focused ? CURSOR_MARKER : ""}`);
@@ -234,7 +234,7 @@ class Picker implements Focusable {
 			});
 		} else {
 			const s = this.chosen!;
-			lines.push(t.bold(` taki · ${s.agent} · ${path.basename(s.cwd)} `) + t.fg("dim", " Enter run · Esc switch session"));
+			lines.push(t.bold(` tax · ${s.agent} · ${path.basename(s.cwd)} `) + t.fg("dim", " Enter run · Esc switch session"));
 			lines.push(t.fg("dim", " What should I do with its recent chat? e.g. “explain the latest answer”, “rewrite it more naturally”, “translate to Vietnamese”."));
 			lines.push(t.fg("dim", " Empty = label the paragraphs of the latest answer."));
 			lines.push("");
@@ -261,7 +261,17 @@ function readClipboard(): string {
 
 // ---------- extension ----------
 
+/** The tool was called "taki" before: keep what it remembered. */
+function migrate() {
+	const old = path.join(os.homedir(), ".taki");
+	const now = path.join(os.homedir(), ".tax");
+	try {
+		if (!fs.existsSync(now) && fs.existsSync(old)) fs.renameSync(old, now);
+	} catch {}
+}
+
 export default function (pi: ExtensionAPI) {
+	migrate();
 	let auto = true;
 	let lastTagged = "";
 	let lastCtx: ExtensionContext | undefined;
@@ -271,7 +281,7 @@ export default function (pi: ExtensionAPI) {
 	let sticky: Session | undefined = initial.session;
 	let extras: Session[] = initial.extras;
 	let listening = initial.listening;
-	// Plain typing goes to taki only after /tax was used in this Pi, so a Pi opened for something else is left alone.
+	// Plain typing goes to tax only after /tax was used in this Pi, so a Pi opened for something else is left alone.
 	let engaged = false;
 	const capturing = () => listening && engaged;
 	/** The Pi that takes requests from other agents: the one /tax was last used in. */
@@ -306,11 +316,11 @@ export default function (pi: ExtensionAPI) {
 		if (!ctx.hasUI) return;
 		const g = group();
 		const where = g.length > 1 ? `${g.length} sessions: ${g.map((x) => path.basename(x.cwd)).join(", ")}`.slice(0, 70) : sticky ? `${sticky.agent} · ${path.basename(sticky.cwd)}` : "";
-		ctx.ui.setStatus("taki", undefined);
-		ctx.ui.setWidget("taki", (_tui, theme) => {
+		ctx.ui.setStatus("tax", undefined);
+		ctx.ui.setWidget("tax", (_tui, theme) => {
 			const t = theme as any;
 			const pill = (bg: string, fg: string, text: string) => t.bg(bg, t.fg(fg, t.bold(` ${text} `)));
-			const head = pill("toolPendingBg", "accent", "TAKI");
+			const head = pill("toolPendingBg", "accent", "TAX");
 			let line: string;
 			if (b.kind === "working") line = `${head} ${pill("toolPendingBg", "warning", `◌ ${b.what.toUpperCase()}`)} ${t.fg("muted", where)}`;
 			else if (b.kind === "error") line = `${head} ${pill("toolErrorBg", "error", "✗ ERROR")} ${t.fg("muted", b.msg.slice(0, 80))}`;
@@ -366,6 +376,7 @@ export default function (pi: ExtensionAPI) {
 	});
 	pi.on("session_shutdown", async () => stopInbox());
 
+	// entry ids keep the old "taki-" prefix so cards saved in earlier sessions still render
 	pi.registerEntryRenderer<CardData>("taki-card", (entry, _opts, theme) => tagCard(entry.data, theme));
 	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme, (term, start, plain) => void plainFlow(lastCtx, plain, start, term)));
 	pi.registerEntryRenderer<CodeCardData>("taki-code", (entry, _opts, theme) => codeCard(entry.data, theme, (code, line, instruction) => void lineFlow(lastCtx, code, line, instruction)));
@@ -622,7 +633,7 @@ export default function (pi: ExtensionAPI) {
 				listening = instruction.toLowerCase() === "on";
 				persist();
 				showSticky(ctx);
-				return ctx.ui.notify(listening ? "taki is listening: plain text asks about the remembered session" : "taki paused: plain text goes to Pi", "info");
+				return ctx.ui.notify(listening ? "tax is listening: plain text asks about the remembered session" : "tax paused: plain text goes to Pi", "info");
 			}
 			if (/^add$/i.test(instruction)) return addFlow(ctx);
 			if (/^drop$/i.test(instruction)) return dropFlow(ctx);
@@ -704,7 +715,7 @@ export default function (pi: ExtensionAPI) {
 					if (!req || !ctx) continue;
 					const session = req.session as Session | undefined;
 					if (!session || !fs.existsSync(session.path)) {
-						ctx.ui.notify("taki: request has no valid session", "error");
+						ctx.ui.notify("tax: request has no valid session", "error");
 						continue;
 					}
 					engaged = true;
@@ -713,7 +724,7 @@ export default function (pi: ExtensionAPI) {
 					persist();
 					showSticky(ctx);
 					const instruction = String(req.instruction ?? "").trim();
-					ctx.ui.notify(`taki ← ${session.agent}: ${instruction.slice(0, 60) || "tag"}`, "info");
+					ctx.ui.notify(`tax ← ${session.agent}: ${instruction.slice(0, 60) || "tag"}`, "info");
 					log(`inbox request from ${session.agent}: ${instruction.slice(0, 80)}`);
 					// the agent's latest turn is the one that sent this request: read the chat as it was before it.
 					// Tool evidence is skipped, since the latest turn would only show the send command.
@@ -745,7 +756,7 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	pi.registerShortcut("alt+t", {
-		description: "taki: say what to do with the remembered session's recent chat",
+		description: "tax: say what to do with the remembered session's recent chat",
 		handler: async (ctx) => (claim(), tagFlow(ctx, "", false)),
 	});
 
@@ -795,7 +806,7 @@ export default function (pi: ExtensionAPI) {
 	// Select any text with the mouse (Pi copies it to the clipboard on release), then press alt+a to ask about it.
 	// Extensions do not see mouse events (Pi handles them first), so there is no automatic hint after selecting.
 	pi.registerShortcut("alt+a", {
-		description: "taki: rewrite the text you just selected (or copied) without its jargon. On a Mac: Option+A",
+		description: "tax: rewrite the text you just selected (or copied) without its jargon. On a Mac: Option+A",
 		handler: async (ctx) => {
 			const selection = readClipboard();
 			if (!selection) return ctx.ui.notify("Select some text with the mouse first", "info");

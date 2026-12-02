@@ -11,7 +11,7 @@ import { PNG } from "pngjs";
 import type { HlGroup } from "./actions.ts";
 import type { ImageData, Shot, Step, Tag } from "./types.ts";
 
-export const IMG_DIR = path.join(os.homedir(), ".taki", "img");
+export const IMG_DIR = path.join(os.homedir(), ".tax", "img");
 const MAX_W = 900;
 
 interface Raster {

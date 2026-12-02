@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Send a request to the Pi pane that runs taki. Used by the Claude Code skill (and anything else that can run a command).
- * Usage: taki-send.mjs [--agent claude|codex] "what to do with the recent chat"
+ * Send a request to the Pi pane that runs tax. Used by the Claude Code skill (and anything else that can run a command).
+ * Usage: tax-send.mjs [--agent claude|codex] "what to do with the recent chat"
  * The session is the calling agent's own, found by the id the agent puts in the environment;
  * without it, the newest-modified transcript of that agent.
  */
@@ -23,11 +23,11 @@ const ownId = agent === "codex" ? process.env.CODEX_THREAD_ID : process.env.CLAU
 const sessions = listSessions({ limit: ownId ? 200 : 1, agents: [agent] });
 const session = sessions.find((x) => x.id === ownId) ?? sessions[0];
 if (!session) {
-	console.error(`taki: no ${agent} session found`);
+	console.error(`tax: no ${agent} session found`);
 	process.exit(1);
 }
 
-const dir = path.join(os.homedir(), ".taki");
+const dir = path.join(os.homedir(), ".tax");
 const inbox = path.join(dir, "inbox");
 fs.mkdirSync(inbox, { recursive: true });
 const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
@@ -42,4 +42,4 @@ try {
 	alive = true;
 } catch {}
 
-console.log(alive ? `Sent to Pi: "${instruction || "tag"}" (${session.agent} · ${path.basename(session.cwd)}). The result appears in the Pi pane.` : `Request saved, but no Pi pane running taki was found. Install taki (pi install <taki folder>), start pi, and it will pick this up.`);
+console.log(alive ? `Sent to Pi: "${instruction || "tag"}" (${session.agent} · ${path.basename(session.cwd)}). The result appears in the Pi pane.` : `Request saved, but no Pi pane running tax was found. Install tax (pi install <tax folder>), start pi, and it will pick this up.`);

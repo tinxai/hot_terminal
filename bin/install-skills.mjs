@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/** Copy the tax skill into Claude Code and Codex, filling in where tax lives. Usage: npm run skills */
+/** Copy the HoT skill into Claude Code and Codex, filling in where HoT lives. Usage: npm run skills */
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const template = fs.readFileSync(path.join(root, "skills", "tax", "SKILL.md"), "utf8");
+const template = fs.readFileSync(path.join(root, "skills", "hot", "SKILL.md"), "utf8");
 
 for (const agent of ["claude", "codex"]) {
 	const home = path.join(os.homedir(), `.${agent}`);
@@ -14,8 +14,8 @@ for (const agent of ["claude", "codex"]) {
 		console.log(`${agent}: ${home} not found, skipped`);
 		continue;
 	}
-	const dir = path.join(home, "skills", "tax");
+	const dir = path.join(home, "skills", "hot");
 	fs.mkdirSync(dir, { recursive: true });
-	fs.writeFileSync(path.join(dir, "SKILL.md"), template.replaceAll("{{TAX_DIR}}", root).replaceAll("{{AGENT}}", agent));
+	fs.writeFileSync(path.join(dir, "SKILL.md"), template.replaceAll("{{HOT_DIR}}", root).replaceAll("{{AGENT}}", agent));
 	console.log(`${agent}: installed ${path.join(dir, "SKILL.md")}`);
 }

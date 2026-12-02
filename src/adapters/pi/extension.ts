@@ -1,15 +1,15 @@
 /**
- * tax: Pi adapter. A thin shell around src/core. One command:
- *   /tax [what to do]  pick a session (Claude Code, Codex, Pi), then say what you want about its recent chat. Empty labels the paragraphs
+ * HoT: Pi adapter. A thin shell around src/core. One command:
+ *   /hot [what to do]  pick a session (Claude Code, Codex, Pi), then say what you want about its recent chat. Empty labels the paragraphs
  *                    of the latest answer; "highlight ..." colors phrases; "explain the code that ..." finds and colors that code;
- *                    anything else is answered freely. The session is remembered, and plain text you type then goes to tax
- *                    (start with "!" to talk to Pi's own agent; "/tax off" / "/tax on").
- *                    "/tax pick" switches, "/tax here ..." uses this Pi session, Alt+T opens the prompt box.
- *                    "/tax add" / "drop" / "solo" / "all ..." read several sessions at once.
- *                    "/tax plain [phrase]", "/tax terms" / "know <term>" / "forget <term|all>", "/tax auto [now]".
+ *                    anything else is answered freely. The session is remembered, and plain text you type then goes to HoT
+ *                    (start with "!" to talk to Pi's own agent; "/hot off" / "/hot on").
+ *                    "/hot pick" switches, "/hot here ..." uses this Pi session, Alt+T opens the prompt box.
+ *                    "/hot add" / "drop" / "solo" / "all ..." read several sessions at once.
+ *                    "/hot plain [phrase]", "/hot terms" / "know <term>" / "forget <term|all>", "/hot auto [now]".
  *   Alt+A (Mac: Option+A)  rewrite the selected text without its jargon.
- * Inbox: other agents drop requests into ~/.tax/inbox (see bin/tax-send.mjs); this extension picks them up and shows the result here.
- * Env: TAX_MODEL="provider/id" picks a cheaper model; TAX_DEBUG=1 writes a debug log to /tmp/tax.log.
+ * Inbox: other agents drop requests into ~/.hot/inbox (see bin/hot-send.mjs); this extension picks them up and shows the result here.
+ * Env: HOT_MODEL="provider/id" picks a cheaper model; HOT_DEBUG=1 writes a debug log to /tmp/hot.log.
  */
 import { execSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -28,21 +28,21 @@ import type { Complete, Msg, Session, Shot, Source, Step } from "../../core/type
 import { type CardData, clearSwap, type CodeCardData, codeCard, noteOf, setNote, type HighlightCardData, highlightCard, setSwap, swapsOf, tagCard, type TextCardData, textCard } from "./render.ts";
 
 function log(msg: string) {
-	if (process.env.TAX_DEBUG !== "1") return;
+	if (process.env.HOT_DEBUG !== "1") return;
 	try {
-		fs.appendFileSync("/tmp/tax.log", `${new Date().toISOString()} ${msg}\n`);
+		fs.appendFileSync("/tmp/hot.log", `${new Date().toISOString()} ${msg}\n`);
 	} catch {}
 }
 
 // ---------- remembered session ----------
 
-const STATE_FILE = path.join(os.homedir(), ".tax", "state.json");
-const INBOX = path.join(os.homedir(), ".tax", "inbox");
-const PI_FILE = path.join(os.homedir(), ".tax", "pi.json");
+const STATE_FILE = path.join(os.homedir(), ".hot", "state.json");
+const INBOX = path.join(os.homedir(), ".hot", "inbox");
+const PI_FILE = path.join(os.homedir(), ".hot", "pi.json");
 
 interface State {
 	session?: Session;
-	/** More sessions read together with `session` ("/tax add"). */
+	/** More sessions read together with `session` ("/hot add"). */
 	extras: Session[];
 	listening: boolean;
 }
@@ -70,7 +70,7 @@ function saveState(st: State) {
 // ---------- model access ----------
 
 function pickModel(ctx: ExtensionContext) {
-	const spec = process.env.TAX_MODEL;
+	const spec = process.env.HOT_MODEL;
 	if (spec?.includes("/")) {
 		const [provider, ...rest] = spec.split("/");
 		const found = (ctx.modelRegistry as any).find?.(provider, rest.join("/"));
@@ -218,7 +218,7 @@ class Picker implements Focusable {
 		const lines: string[] = [];
 		if (this.step === "session") {
 			lines.push(
-				t.bold(this.multi ? " tax · add sessions " : " tax · pick a session ") +
+				t.bold(this.multi ? " HoT · add sessions " : " HoT · pick a session ") +
 					t.fg("dim", this.multi ? " ↑↓ move · Space tick · Enter add · Esc close" : " ↑↓ move · type to filter · Enter select · Esc close"),
 			);
 			lines.push(`${t.fg("accent", "filter ›")} ${this.filter}${this.focused ? CURSOR_MARKER : ""}`);
@@ -234,7 +234,7 @@ class Picker implements Focusable {
 			});
 		} else {
 			const s = this.chosen!;
-			lines.push(t.bold(` tax · ${s.agent} · ${path.basename(s.cwd)} `) + t.fg("dim", " Enter run · Esc switch session"));
+			lines.push(t.bold(` HoT · ${s.agent} · ${path.basename(s.cwd)} `) + t.fg("dim", " Enter run · Esc switch session"));
 			lines.push(t.fg("dim", " What should I do with its recent chat? e.g. “explain the latest answer”, “rewrite it more naturally”, “translate to Vietnamese”."));
 			lines.push(t.fg("dim", " Empty = label the paragraphs of the latest answer."));
 			lines.push("");
@@ -261,13 +261,15 @@ function readClipboard(): string {
 
 // ---------- extension ----------
 
-/** The tool was called "taki" before: keep what it remembered. */
+/** The tool had other names before ("taki", then "tax"): keep what it remembered. */
 function migrate() {
-	const old = path.join(os.homedir(), ".taki");
-	const now = path.join(os.homedir(), ".tax");
-	try {
-		if (!fs.existsSync(now) && fs.existsSync(old)) fs.renameSync(old, now);
-	} catch {}
+	const now = path.join(os.homedir(), ".hot");
+	for (const name of [".tax", ".taki"]) {
+		const old = path.join(os.homedir(), name);
+		try {
+			if (!fs.existsSync(now) && fs.existsSync(old)) fs.renameSync(old, now);
+		} catch {}
+	}
 }
 
 export default function (pi: ExtensionAPI) {
@@ -281,10 +283,10 @@ export default function (pi: ExtensionAPI) {
 	let sticky: Session | undefined = initial.session;
 	let extras: Session[] = initial.extras;
 	let listening = initial.listening;
-	// Plain typing goes to tax only after /tax was used in this Pi, so a Pi opened for something else is left alone.
+	// Plain typing goes to HoT only after /hot was used in this Pi, so a Pi opened for something else is left alone.
 	let engaged = false;
 	const capturing = () => listening && engaged;
-	/** The Pi that takes requests from other agents: the one /tax was last used in. */
+	/** The Pi that takes requests from other agents: the one /hot was last used in. */
 	const owner = (): number | undefined => {
 		try {
 			const pid = Number(JSON.parse(fs.readFileSync(PI_FILE, "utf8")).pid);
@@ -311,22 +313,22 @@ export default function (pi: ExtensionAPI) {
 
 	type Badge = { kind: "none" } | { kind: "ready" } | { kind: "working"; what: string } | { kind: "error"; msg: string };
 
-	/** A colored state badge above the editor: which session /tax is bound to and what it is doing. */
+	/** A colored state badge above the editor: which session /hot is bound to and what it is doing. */
 	const setBadge = (ctx: ExtensionContext, b: Badge) => {
 		if (!ctx.hasUI) return;
 		const g = group();
 		const where = g.length > 1 ? `${g.length} sessions: ${g.map((x) => path.basename(x.cwd)).join(", ")}`.slice(0, 70) : sticky ? `${sticky.agent} · ${path.basename(sticky.cwd)}` : "";
-		ctx.ui.setStatus("tax", undefined);
-		ctx.ui.setWidget("tax", (_tui, theme) => {
+		ctx.ui.setStatus("HoT", undefined);
+		ctx.ui.setWidget("HoT", (_tui, theme) => {
 			const t = theme as any;
 			const pill = (bg: string, fg: string, text: string) => t.bg(bg, t.fg(fg, t.bold(` ${text} `)));
-			const head = pill("toolPendingBg", "accent", "TAX");
+			const head = pill("toolPendingBg", "accent", "HOT");
 			let line: string;
 			if (b.kind === "working") line = `${head} ${pill("toolPendingBg", "warning", `◌ ${b.what.toUpperCase()}`)} ${t.fg("muted", where)}`;
 			else if (b.kind === "error") line = `${head} ${pill("toolErrorBg", "error", "✗ ERROR")} ${t.fg("muted", b.msg.slice(0, 80))}`;
-			else if (b.kind === "none" || !sticky) line = `${head} ${pill("toolPendingBg", "muted", "○ NO SESSION")} ${t.fg("dim", "/tax <what to do> to pick one")}`;
-			else if (capturing()) line = `${head} ${pill("toolSuccessBg", "success", "● LISTENING")} ${t.fg("muted", where)} ${t.fg("dim", "· type to ask about it · ! = normal Pi · /tax off · /tax pick · /tax add")}`;
-			else line = `${head} ${pill("toolPendingBg", "warning", "◐ PAUSED")} ${t.fg("muted", where)} ${t.fg("dim", "· typing goes to Pi · /tax on to listen · /tax <what to do>")}`;
+			else if (b.kind === "none" || !sticky) line = `${head} ${pill("toolPendingBg", "muted", "○ NO SESSION")} ${t.fg("dim", "/hot <what to do> to pick one")}`;
+			else if (capturing()) line = `${head} ${pill("toolSuccessBg", "success", "● LISTENING")} ${t.fg("muted", where)} ${t.fg("dim", "· type to ask about it · ! = normal Pi · /hot off · /hot pick · /hot add")}`;
+			else line = `${head} ${pill("toolPendingBg", "warning", "◐ PAUSED")} ${t.fg("muted", where)} ${t.fg("dim", "· typing goes to Pi · /hot on to listen · /hot <what to do>")}`;
 			return new Text(line, 1, 0);
 		});
 	};
@@ -416,7 +418,7 @@ export default function (pi: ExtensionAPI) {
 		}
 	});
 
-	/** This Pi session as messages, so "/tax here ..." works without reading a file. */
+	/** This Pi session as messages, so "/hot here ..." works without reading a file. */
 	function ownMessages(ctx: ExtensionContext): Msg[] {
 		const out: Msg[] = [];
 		for (const e of ctx.sessionManager.getBranch() as any[]) {
@@ -525,7 +527,7 @@ export default function (pi: ExtensionAPI) {
 		}
 	}
 
-	/** Plain text or "/tax all": the whole group when several sessions are set, otherwise the one session. */
+	/** Plain text or "/hot all": the whole group when several sessions are set, otherwise the one session. */
 	async function ask(ctx: ExtensionContext, instruction: string) {
 		if (!sticky) return;
 		if (extras.length && !wantsCode(instruction)) return runGroup(ctx, instruction);
@@ -554,7 +556,7 @@ export default function (pi: ExtensionAPI) {
 		}
 		persist();
 		showSticky(ctx);
-		ctx.ui.notify(`Reading ${group().length} session${group().length > 1 ? "s" : ""}. Ask anything, or /tax drop to remove one.`, "info");
+		ctx.ui.notify(`Reading ${group().length} session${group().length > 1 ? "s" : ""}. Ask anything, or /hot drop to remove one.`, "info");
 	}
 
 	async function dropFlow(ctx: ExtensionContext) {
@@ -602,13 +604,13 @@ export default function (pi: ExtensionAPI) {
 		await run(ctx, msgs, instruction, session);
 	}
 
-	pi.registerCommand("tax", {
-		description: 'Say what to do with a session\'s recent chat. Remembers the session; "/tax pick" switches, "/tax here" uses this one',
+	pi.registerCommand("hot", {
+		description: 'Say what to do with a session\'s recent chat. Remembers the session; "/hot pick" switches, "/hot here" uses this one',
 		handler: async (args, ctx) => {
 			claim();
 			showSticky(ctx);
 			let instruction = args.trim();
-			// automatic tags on Pi's own answers: "/tax auto" switches them, "/tax auto now" tags the last one
+			// automatic tags on Pi's own answers: "/hot auto" switches them, "/hot auto now" tags the last one
 			if (/^auto$/i.test(instruction)) {
 				auto = !auto;
 				return ctx.ui.notify(`Automatic tags ${auto ? "on" : "off"}`, "info");
@@ -633,7 +635,7 @@ export default function (pi: ExtensionAPI) {
 				listening = instruction.toLowerCase() === "on";
 				persist();
 				showSticky(ctx);
-				return ctx.ui.notify(listening ? "tax is listening: plain text asks about the remembered session" : "tax paused: plain text goes to Pi", "info");
+				return ctx.ui.notify(listening ? "HoT is listening: plain text asks about the remembered session" : "HoT paused: plain text goes to Pi", "info");
 			}
 			if (/^add$/i.test(instruction)) return addFlow(ctx);
 			if (/^drop$/i.test(instruction)) return dropFlow(ctx);
@@ -644,12 +646,12 @@ export default function (pi: ExtensionAPI) {
 				return ctx.ui.notify("Back to one session", "info");
 			}
 			if (/^all\b/i.test(instruction)) {
-				if (!sticky) return ctx.ui.notify("No session yet: /tax add", "error");
+				if (!sticky) return ctx.ui.notify("No session yet: /hot add", "error");
 				return runGroup(ctx, instruction.replace(/^all\b\s*/i, ""));
 			}
 			const plainCmd = instruction.match(/^plain\b\s*(.*)$/i);
 			if (plainCmd) {
-				if (!lastHl) return ctx.ui.notify("Highlight something first, then /tax plain", "error");
+				if (!lastHl) return ctx.ui.notify("Highlight something first, then /hot plain", "error");
 				const terms = [...new Set(lastHl.spans.map((sp) => lastHl!.plain.slice(sp.start, sp.end)))];
 				const want = plainCmd[1]!.trim();
 				const term = terms.find((t) => t.toLowerCase() === want.toLowerCase()) ?? (want ? terms.find((t) => t.toLowerCase().includes(want.toLowerCase())) : undefined) ?? (want ? undefined : await ctx.ui.select("Which phrase, without it?", terms));
@@ -715,7 +717,7 @@ export default function (pi: ExtensionAPI) {
 					if (!req || !ctx) continue;
 					const session = req.session as Session | undefined;
 					if (!session || !fs.existsSync(session.path)) {
-						ctx.ui.notify("tax: request has no valid session", "error");
+						ctx.ui.notify("HoT: request has no valid session", "error");
 						continue;
 					}
 					engaged = true;
@@ -724,7 +726,7 @@ export default function (pi: ExtensionAPI) {
 					persist();
 					showSticky(ctx);
 					const instruction = String(req.instruction ?? "").trim();
-					ctx.ui.notify(`tax ← ${session.agent}: ${instruction.slice(0, 60) || "tag"}`, "info");
+					ctx.ui.notify(`HoT ← ${session.agent}: ${instruction.slice(0, 60) || "tag"}`, "info");
 					log(`inbox request from ${session.agent}: ${instruction.slice(0, 80)}`);
 					// the agent's latest turn is the one that sent this request: read the chat as it was before it.
 					// Tool evidence is skipped, since the latest turn would only show the send command.
@@ -756,7 +758,7 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	pi.registerShortcut("alt+t", {
-		description: "tax: say what to do with the remembered session's recent chat",
+		description: "HoT: say what to do with the remembered session's recent chat",
 		handler: async (ctx) => (claim(), tagFlow(ctx, "", false)),
 	});
 
@@ -806,7 +808,7 @@ export default function (pi: ExtensionAPI) {
 	// Select any text with the mouse (Pi copies it to the clipboard on release), then press alt+a to ask about it.
 	// Extensions do not see mouse events (Pi handles them first), so there is no automatic hint after selecting.
 	pi.registerShortcut("alt+a", {
-		description: "tax: rewrite the text you just selected (or copied) without its jargon. On a Mac: Option+A",
+		description: "HoT: rewrite the text you just selected (or copied) without its jargon. On a Mac: Option+A",
 		handler: async (ctx) => {
 			const selection = readClipboard();
 			if (!selection) return ctx.ui.notify("Select some text with the mouse first", "info");

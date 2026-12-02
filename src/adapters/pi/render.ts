@@ -201,9 +201,9 @@ function blocksFor(file: string, boxes: Placed[] | undefined): string[] {
 	return lines;
 }
 
-/** Pi detects Kitty/iTerm2 support (Herdr, Kitty, Ghostty, WezTerm, iTerm2); without it the picture is drawn as text. TAX_IMAGES=0 forces the text drawing. */
+/** Pi detects Kitty/iTerm2 support (Herdr, Kitty, Ghostty, WezTerm, iTerm2); without it the picture is drawn as text. HOT_IMAGES=0 forces the text drawing. */
 export function canShowImages(): boolean {
-	if (process.env.TAX_IMAGES === "0") return false;
+	if (process.env.HOT_IMAGES === "0") return false;
 	return !!getCapabilities().images;
 }
 
@@ -229,7 +229,7 @@ export function tagCard(data: CardData | undefined, theme: unknown): Box {
 	const t = theme as any;
 	const box = new Box(1, 0);
 	const src = data?.source;
-	box.addChild(header(t, "tax", src));
+	box.addChild(header(t, "HoT", src));
 	if (src) box.addChild(new Text(t.fg("dim", `   “${src.snippet}”`), 0, 0));
 	for (const tag of data?.tags ?? []) {
 		const k = KINDS[tag.kind] ?? KINDS.info;
@@ -247,7 +247,7 @@ export function tagCard(data: CardData | undefined, theme: unknown): Box {
 export function highlightCard(d: HighlightCardData | undefined, theme: unknown, onTerm?: TermClick): Box {
 	const t = theme as any;
 	const box = new Box(1, 0);
-	box.addChild(header(t, "tax · highlight", d?.source));
+	box.addChild(header(t, "HoT · highlight", d?.source));
 	box.addChild(new Text(`${t.fg("accent", "›")} ${t.fg("muted", d?.instruction ?? "")}`, 0, 0));
 	for (const [i, g] of (d?.groups ?? []).entries()) {
 		const c = g.color ?? i;
@@ -255,7 +255,7 @@ export function highlightCard(d: HighlightCardData | undefined, theme: unknown, 
 	}
 	box.addChild(new Text("", 0, 0));
 	box.addChild(new ClickableText(d?.plain ?? "", d?.spans ?? [], onTerm));
-	if (onTerm) box.addChild(new Text(t.fg("dim", "click a colored phrase to rewrite its sentence without it, right here · click the sentence to undo · or /tax plain"), 0, 0));
+	if (onTerm) box.addChild(new Text(t.fg("dim", "click a colored phrase to rewrite its sentence without it, right here · click the sentence to undo · or /hot plain"), 0, 0));
 	addShots(box, t, d?.shots);
 	return box;
 }
@@ -263,7 +263,7 @@ export function highlightCard(d: HighlightCardData | undefined, theme: unknown, 
 export function textCard(d: TextCardData | undefined, theme: unknown, markdownTheme: any): Box {
 	const t = theme as any;
 	const box = new Box(1, 0);
-	box.addChild(header(t, "tax", d?.source));
+	box.addChild(header(t, "HoT", d?.source));
 	box.addChild(new Text(`${t.fg("accent", "›")} ${t.fg("muted", d?.action ?? "")}`, 0, 0));
 	box.addChild(new Text("", 0, 0));
 	box.addChild(new Markdown(d?.text ?? "", 0, 0, markdownTheme));
@@ -338,7 +338,7 @@ class ClickableCode implements Component {
 export function codeCard(d: CodeCardData | undefined, theme: unknown, onLine?: LineClick): Box {
 	const t = theme as any;
 	const box = new Box(1, 0);
-	box.addChild(header(t, "tax · code", d?.source));
+	box.addChild(header(t, "HoT · code", d?.source));
 	if (!d) return box;
 	box.addChild(new Text(`${t.fg("accent", "›")} ${t.fg("muted", d.instruction)}`, 0, 0));
 	d.code.groups.forEach((g, i) => box.addChild(new Text(`${paint(i, ` ${NUM[i]} ${g.label} `)} ${t.fg("muted", g.meaning)}`, 0, 0)));

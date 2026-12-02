@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use tax, please cite it as below."
-title: "tax: tag, highlight and explain your coding agent's chat"
+message: "If you use HoT, please cite it as below."
+title: "HoT: tag, highlight and explain your coding agent's chat"
 type: software
 authors:
   - family-names: Nguyen

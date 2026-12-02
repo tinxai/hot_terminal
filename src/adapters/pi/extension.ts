@@ -1,17 +1,13 @@
 /**
- * taki: Pi adapter. A thin shell around src/core.
- *   /tag [what to do]  pick a session (Claude Code, Codex, Pi), then say what you want done with its recent chat:
- *                    "explain the latest answer", "rewrite it more naturally", "translate to Vietnamese"...
- *                    Empty (or starting with "tag") labels the paragraphs of the latest answer.
- *                    The chosen session is remembered (also across restarts), so next time "/tag <what to do>" runs at once.
- *                    While a session is remembered, plain text you type is sent to taki (listening); start with "!" to send it to Pi's own agent,
- *                    or "/tag off" / "/tag on" to pause / resume listening.
- *                    "/tag pick [...]" switches session. "/tag here ..." uses this Pi session. Alt+T opens the prompt box.
- *                    Several sessions at once: "/tag add" ticks more sessions into the group (Space to tick), "/tag drop" removes one,
- *                    "/tag solo" goes back to one, "/tag all <what to do>" asks the whole group (plain text does too while a group is set).
- *                    Jargon memory: "/tag terms" lists what was already explained, "/tag know <term>" / "/tag forget <term|all>" edit it.
- *   /tags            toggle automatic tagging of this Pi session's answers; "/tags now" tags the last one
- *   /explain [text]  popup chat about a selection (copies from the clipboard when no text is given)
+ * taki: Pi adapter. A thin shell around src/core. One command:
+ *   /tax [what to do]  pick a session (Claude Code, Codex, Pi), then say what you want about its recent chat. Empty labels the paragraphs
+ *                    of the latest answer; "highlight ..." colors phrases; "explain the code that ..." finds and colors that code;
+ *                    anything else is answered freely. The session is remembered, and plain text you type then goes to taki
+ *                    (start with "!" to talk to Pi's own agent; "/tax off" / "/tax on").
+ *                    "/tax pick" switches, "/tax here ..." uses this Pi session, Alt+T opens the prompt box.
+ *                    "/tax add" / "drop" / "solo" / "all ..." read several sessions at once.
+ *                    "/tax plain [phrase]", "/tax terms" / "know <term>" / "forget <term|all>", "/tax auto [now]".
+ *   Alt+A (Mac: Option+A)  rewrite the selected text without its jargon.
  * Inbox: other agents drop requests into ~/.taki/inbox (see bin/taki-send.mjs); this extension picks them up and shows the result here.
  * Env: TAKI_MODEL="provider/id" picks a cheaper model; TAKI_DEBUG=1 writes a debug log to /tmp/taki.log.
  */
@@ -21,14 +17,15 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { UserMessage } from "@earendil-works/pi-ai";
 import { type ExtensionAPI, type ExtensionContext, getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
-import { CURSOR_MARKER, type Focusable, matchesKey, Text, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { EXPLAIN_SYSTEM, explainPrompt, highlightText, plainSentence, sentenceRange, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
+import { CURSOR_MARKER, type Focusable, matchesKey, Text, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { highlightText, plainSentence, sentenceRange, runFreeform, runMulti, tagText, wantsHighlight, wantsTag } from "../../core/actions.ts";
 import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
 import { annotateShots, itemsFromGroups, itemsFromTags } from "../../core/annotate.ts";
+import { type CodeResult, explainLine, findCode, touchedFiles, wantsCode } from "../../core/code.ts";
 import { readSteps } from "../../core/steps.ts";
 import { beforeRequest, lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
 import type { Complete, Msg, Session, Shot, Source, Step } from "../../core/types.ts";
-import { type CardData, clearSwap, type HighlightCardData, highlightCard, setSwap, swapsOf, tagCard, type TextCardData, textCard } from "./render.ts";
+import { type CardData, clearSwap, type CodeCardData, codeCard, noteOf, setNote, type HighlightCardData, highlightCard, setSwap, swapsOf, tagCard, type TextCardData, textCard } from "./render.ts";
 
 function log(msg: string) {
 	if (process.env.TAKI_DEBUG !== "1") return;
@@ -45,7 +42,7 @@ const PI_FILE = path.join(os.homedir(), ".taki", "pi.json");
 
 interface State {
 	session?: Session;
-	/** More sessions read together with `session` ("/tag add"). */
+	/** More sessions read together with `session` ("/tax add"). */
 	extras: Session[];
 	listening: boolean;
 }
@@ -250,7 +247,7 @@ class Picker implements Focusable {
 	}
 }
 
-// ---------- explain popup ----------
+// ---------- clipboard ----------
 
 function readClipboard(): string {
 	for (const c of ["pbpaste", "wl-paste -n", "xclip -selection clipboard -o"]) {
@@ -260,95 +257,6 @@ function readClipboard(): string {
 		} catch {}
 	}
 	return "";
-}
-
-class ExplainChat implements Focusable {
-	focused = false;
-	private input = "";
-	private cursor = 0;
-	private busy = false;
-	private scroll = 0;
-	private log: { role: "user" | "assistant"; text: string }[] = [];
-	private abort = new AbortController();
-
-	constructor(
-		private tui: { requestRender(): void },
-		private theme: Theme,
-		private done: (r: undefined) => void,
-		private complete: Complete,
-		private selection: string,
-		private answerContext: string,
-	) {
-		void this.send("Explain the selected text.");
-	}
-
-	private async send(question: string) {
-		this.log.push({ role: "user", text: question });
-		this.busy = true;
-		this.scroll = 0;
-		this.tui.requestRender();
-		try {
-			const reply = await this.complete(EXPLAIN_SYSTEM, explainPrompt(this.answerContext, this.selection, this.log), this.abort.signal);
-			this.log.push({ role: "assistant", text: reply.trim() });
-		} catch (e: any) {
-			this.log.push({ role: "assistant", text: `(error: ${e?.message ?? e})` });
-		}
-		this.busy = false;
-		this.tui.requestRender();
-	}
-
-	handleInput(data: string): void {
-		if (matchesKey(data, "escape")) {
-			this.abort.abort();
-			return this.done(undefined);
-		}
-		if (matchesKey(data, "up")) this.scroll++;
-		else if (matchesKey(data, "down")) this.scroll = Math.max(0, this.scroll - 1);
-		else if (matchesKey(data, "return")) {
-			const q = this.input.trim();
-			if (q && !this.busy) {
-				this.input = "";
-				this.cursor = 0;
-				void this.send(q);
-			}
-		} else if (matchesKey(data, "backspace")) {
-			if (this.cursor > 0) {
-				this.input = this.input.slice(0, this.cursor - 1) + this.input.slice(this.cursor);
-				this.cursor--;
-			}
-		} else if (matchesKey(data, "left")) this.cursor = Math.max(0, this.cursor - 1);
-		else if (matchesKey(data, "right")) this.cursor = Math.min(this.input.length, this.cursor + 1);
-		else if (data.length >= 1 && !data.startsWith("\x1b") && data.charCodeAt(0) >= 32) {
-			this.input = this.input.slice(0, this.cursor) + data + this.input.slice(this.cursor);
-			this.cursor += data.length;
-		}
-		this.tui.requestRender();
-	}
-
-	invalidate(): void {}
-
-	render(width: number): string[] {
-		const t = this.theme;
-		const inner = Math.max(10, width - 4);
-		const wrap = (s: string) => wrapTextWithAnsi(s, inner);
-		const body: string[] = [t.fg("dim", "Selection")];
-		for (const l of wrap(oneLine(this.selection).slice(0, 240))) body.push(t.fg("muted", `▎ ${l}`));
-		body.push("");
-		for (const m of this.log) {
-			if (m.role === "user") for (const l of wrap(`› ${m.text}`)) body.push(l.startsWith("› ") ? t.fg("accent", "› ") + l.slice(2) : l);
-			else for (const l of wrap(m.text)) body.push(l);
-			body.push("");
-		}
-		if (this.busy) body.push(t.fg("dim", "… thinking"));
-		const end = Math.max(0, body.length - this.scroll);
-		const view = body.slice(Math.max(0, end - 18), end);
-		const at = this.input[this.cursor] ?? " ";
-		const cur = this.focused ? `${CURSOR_MARKER}\x1b[7m${at}\x1b[27m` : at;
-		const inputLine = t.fg("accent", "› ") + this.input.slice(0, this.cursor) + cur + this.input.slice(this.cursor + 1);
-		const line = (s: string) => `│ ${truncateToWidth(s, inner, "")}${" ".repeat(Math.max(0, inner - visibleWidth(s)))} │`;
-		const title = t.bold(" taki · explain ") + t.fg("dim", " Enter send · ↑↓ scroll · Esc close");
-		return [t.fg("accent", `┌${"─".repeat(width - 2)}┐`), line(title), ...view.map(line), line(""), line(inputLine), t.fg("accent", `└${"─".repeat(width - 2)}┘`)];
-	}
 }
 
 // ---------- extension ----------
@@ -363,6 +271,26 @@ export default function (pi: ExtensionAPI) {
 	let sticky: Session | undefined = initial.session;
 	let extras: Session[] = initial.extras;
 	let listening = initial.listening;
+	// Plain typing goes to taki only after /tax was used in this Pi, so a Pi opened for something else is left alone.
+	let engaged = false;
+	const capturing = () => listening && engaged;
+	/** The Pi that takes requests from other agents: the one /tax was last used in. */
+	const owner = (): number | undefined => {
+		try {
+			const pid = Number(JSON.parse(fs.readFileSync(PI_FILE, "utf8")).pid);
+			process.kill(pid, 0);
+			return pid;
+		} catch {
+			return undefined;
+		}
+	};
+	const claim = () => {
+		engaged = true;
+		try {
+			fs.mkdirSync(INBOX, { recursive: true });
+			fs.writeFileSync(PI_FILE, JSON.stringify({ pid: process.pid, pane: process.env.HERDR_PANE_ID ?? null, startedAt: Date.now() }));
+		} catch {}
+	};
 	const persist = () => saveState({ session: sticky, extras, listening });
 	const group = (): Session[] => (sticky ? [sticky, ...extras] : []);
 	const mem = loadMemory();
@@ -373,7 +301,7 @@ export default function (pi: ExtensionAPI) {
 
 	type Badge = { kind: "none" } | { kind: "ready" } | { kind: "working"; what: string } | { kind: "error"; msg: string };
 
-	/** A colored state badge above the editor: which session /tag is bound to and what it is doing. */
+	/** A colored state badge above the editor: which session /tax is bound to and what it is doing. */
 	const setBadge = (ctx: ExtensionContext, b: Badge) => {
 		if (!ctx.hasUI) return;
 		const g = group();
@@ -386,9 +314,9 @@ export default function (pi: ExtensionAPI) {
 			let line: string;
 			if (b.kind === "working") line = `${head} ${pill("toolPendingBg", "warning", `◌ ${b.what.toUpperCase()}`)} ${t.fg("muted", where)}`;
 			else if (b.kind === "error") line = `${head} ${pill("toolErrorBg", "error", "✗ ERROR")} ${t.fg("muted", b.msg.slice(0, 80))}`;
-			else if (b.kind === "none" || !sticky) line = `${head} ${pill("toolPendingBg", "muted", "○ NO SESSION")} ${t.fg("dim", "/tag <what to do> to pick one")}`;
-			else if (listening) line = `${head} ${pill("toolSuccessBg", "success", "● LISTENING")} ${t.fg("muted", where)} ${t.fg("dim", "· type to ask about it · ! = normal Pi · /tag off · /tag pick · /tag add")}`;
-			else line = `${head} ${pill("toolPendingBg", "warning", "◐ PAUSED")} ${t.fg("muted", where)} ${t.fg("dim", "· typing goes to Pi · /tag on to listen · /tag <what to do>")}`;
+			else if (b.kind === "none" || !sticky) line = `${head} ${pill("toolPendingBg", "muted", "○ NO SESSION")} ${t.fg("dim", "/tax <what to do> to pick one")}`;
+			else if (capturing()) line = `${head} ${pill("toolSuccessBg", "success", "● LISTENING")} ${t.fg("muted", where)} ${t.fg("dim", "· type to ask about it · ! = normal Pi · /tax off · /tax pick · /tax add")}`;
+			else line = `${head} ${pill("toolPendingBg", "warning", "◐ PAUSED")} ${t.fg("muted", where)} ${t.fg("dim", "· typing goes to Pi · /tax on to listen · /tax <what to do>")}`;
 			return new Text(line, 1, 0);
 		});
 	};
@@ -440,6 +368,7 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerEntryRenderer<CardData>("taki-card", (entry, _opts, theme) => tagCard(entry.data, theme));
 	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme, (term, start, plain) => void plainFlow(lastCtx, plain, start, term)));
+	pi.registerEntryRenderer<CodeCardData>("taki-code", (entry, _opts, theme) => codeCard(entry.data, theme, (code, line, instruction) => void lineFlow(lastCtx, code, line, instruction)));
 	pi.registerEntryRenderer<TextCardData>("taki-text", (entry, _opts, theme) => textCard(entry.data, theme, getMarkdownTheme()));
 
 	async function tagAndAppend(ctx: ExtensionContext, text: string, source?: Source, session?: Session) {
@@ -476,27 +405,7 @@ export default function (pi: ExtensionAPI) {
 		}
 	});
 
-	pi.registerCommand("tags", {
-		description: "Toggle automatic tags, or '/tags now' to tag this session's last answer",
-		handler: async (args, ctx) => {
-			if (args.trim() === "now") {
-				const text = ownLastAssistantText(ctx);
-				if (!text) return ctx.ui.notify("No assistant message yet", "error");
-				ctx.ui.notify("Tagging…", "info");
-				try {
-					lastTagged = text;
-					if (!(await tagAndAppend(ctx, text))) ctx.ui.notify("Nothing worth tagging (too short?)", "info");
-				} catch (e: any) {
-					ctx.ui.notify(`Tagging failed: ${e?.message ?? e}`, "error");
-				}
-				return;
-			}
-			auto = !auto;
-			ctx.ui.notify(`Automatic tags ${auto ? "on" : "off"}`, "info");
-		},
-	});
-
-	/** This Pi session as messages, so "/tag here ..." works without reading a file. */
+	/** This Pi session as messages, so "/tax here ..." works without reading a file. */
 	function ownMessages(ctx: ExtensionContext): Msg[] {
 		const out: Msg[] = [];
 		for (const e of ctx.sessionManager.getBranch() as any[]) {
@@ -509,9 +418,44 @@ export default function (pi: ExtensionAPI) {
 		return out;
 	}
 
+	/** "Explain the code that makes X": show that code, its lines colored by purpose. */
+	async function codeFlow(ctx: ExtensionContext, instruction: string, session?: Session) {
+		const cwd = session?.cwd ?? ctx.cwd;
+		ctx.ui.notify(`Looking for the code in ${path.basename(cwd)}…`, "info");
+		try {
+			const touched = session ? touchedFiles(session) : [];
+			const { result, looked } = await withBusy(ctx, "reading code", () => findCode(completer(ctx), instruction, cwd, touched));
+			const source = session ? sourceOf(session, readMessages(session)) : undefined;
+			log(`code: ${touched.length} edited files, looked at ${looked.join(", ")}, found=${!!result}`);
+			if (result) pi.appendEntry<CodeCardData>("taki-code", { instruction, code: result, source });
+			else pi.appendEntry<TextCardData>("taki-text", { action: instruction, text: looked.length ? `I could not find that code. Files I looked at: ${looked.join(", ")}` : "I found no source files to look at in that project folder.", source });
+		} catch (e: any) {
+			ctx.ui.notify(`Failed: ${e?.message ?? e}`, "error");
+		}
+	}
+
+	let lineBusy = false;
+	/** A code line was clicked: explain it under the line; clicking again removes the explanation. */
+	async function lineFlow(ctx: ExtensionContext | undefined, code: CodeResult, line: number, instruction: string) {
+		if (!ctx || lineBusy) return;
+		if (noteOf(code, line)) return setNote(code, line, undefined);
+		lineBusy = true;
+		setNote(code, line, "…");
+		try {
+			const text = await withBusy(ctx, "plain", () => explainLine(completer(ctx), code, line, instruction));
+			setNote(code, line, text || undefined);
+		} catch (e: any) {
+			setNote(code, line, undefined);
+			ctx.ui.notify(`explain failed: ${String(e?.message ?? e)}`, "error");
+		} finally {
+			lineBusy = false;
+		}
+	}
+
 	/** Run one request: tag the latest answer, or do what the instruction says with the recent chat. */
 	async function run(ctx: ExtensionContext, msgs: Msg[], instruction: string, session?: Session, fromAgent = false) {
 		lastCtx = ctx;
+		if (wantsCode(instruction)) return codeFlow(ctx, instruction, session);
 		const source = session ? sourceOf(session, msgs) : undefined;
 		const lastText = [...msgs].reverse().find((m) => m.role === "assistant")?.text;
 		if (!lastText) return ctx.ui.notify("No assistant message in that session", "error");
@@ -570,10 +514,10 @@ export default function (pi: ExtensionAPI) {
 		}
 	}
 
-	/** Plain text or "/tag all": the whole group when several sessions are set, otherwise the one session. */
+	/** Plain text or "/tax all": the whole group when several sessions are set, otherwise the one session. */
 	async function ask(ctx: ExtensionContext, instruction: string) {
 		if (!sticky) return;
-		if (extras.length) return runGroup(ctx, instruction);
+		if (extras.length && !wantsCode(instruction)) return runGroup(ctx, instruction);
 		const msgs = readMessages(sticky);
 		return run(ctx, msgs, instruction, sticky);
 	}
@@ -599,7 +543,7 @@ export default function (pi: ExtensionAPI) {
 		}
 		persist();
 		showSticky(ctx);
-		ctx.ui.notify(`Reading ${group().length} session${group().length > 1 ? "s" : ""}. Ask anything, or /tag drop to remove one.`, "info");
+		ctx.ui.notify(`Reading ${group().length} session${group().length > 1 ? "s" : ""}. Ask anything, or /tax drop to remove one.`, "info");
 	}
 
 	async function dropFlow(ctx: ExtensionContext) {
@@ -647,10 +591,29 @@ export default function (pi: ExtensionAPI) {
 		await run(ctx, msgs, instruction, session);
 	}
 
-	pi.registerCommand("tag", {
-		description: 'Say what to do with a session\'s recent chat. Remembers the session; "/tag pick" switches, "/tag here" uses this one',
+	pi.registerCommand("tax", {
+		description: 'Say what to do with a session\'s recent chat. Remembers the session; "/tax pick" switches, "/tax here" uses this one',
 		handler: async (args, ctx) => {
+			claim();
+			showSticky(ctx);
 			let instruction = args.trim();
+			// automatic tags on Pi's own answers: "/tax auto" switches them, "/tax auto now" tags the last one
+			if (/^auto$/i.test(instruction)) {
+				auto = !auto;
+				return ctx.ui.notify(`Automatic tags ${auto ? "on" : "off"}`, "info");
+			}
+			if (/^auto now$/i.test(instruction)) {
+				const text = ownLastAssistantText(ctx);
+				if (!text) return ctx.ui.notify("No assistant message yet", "error");
+				ctx.ui.notify("Tagging…", "info");
+				try {
+					lastTagged = text;
+					if (!(await tagAndAppend(ctx, text))) ctx.ui.notify("Nothing worth tagging (too short?)", "info");
+				} catch (e: any) {
+					ctx.ui.notify(`Tagging failed: ${e?.message ?? e}`, "error");
+				}
+				return;
+			}
 			if (/^here\b/i.test(instruction)) {
 				instruction = instruction.replace(/^here\b\s*/i, "");
 				return run(ctx, ownMessages(ctx), instruction);
@@ -670,12 +633,12 @@ export default function (pi: ExtensionAPI) {
 				return ctx.ui.notify("Back to one session", "info");
 			}
 			if (/^all\b/i.test(instruction)) {
-				if (!sticky) return ctx.ui.notify("No session yet: /tag add", "error");
+				if (!sticky) return ctx.ui.notify("No session yet: /tax add", "error");
 				return runGroup(ctx, instruction.replace(/^all\b\s*/i, ""));
 			}
 			const plainCmd = instruction.match(/^plain\b\s*(.*)$/i);
 			if (plainCmd) {
-				if (!lastHl) return ctx.ui.notify("Highlight something first, then /tag plain", "error");
+				if (!lastHl) return ctx.ui.notify("Highlight something first, then /tax plain", "error");
 				const terms = [...new Set(lastHl.spans.map((sp) => lastHl!.plain.slice(sp.start, sp.end)))];
 				const want = plainCmd[1]!.trim();
 				const term = terms.find((t) => t.toLowerCase() === want.toLowerCase()) ?? (want ? terms.find((t) => t.toLowerCase().includes(want.toLowerCase())) : undefined) ?? (want ? undefined : await ctx.ui.select("Which phrase, without it?", terms));
@@ -703,7 +666,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("input", async (event, ctx) => {
-		if (!listening || !sticky || !ctx.hasUI || event.source !== "interactive" || event.streamingBehavior) return { action: "continue" as const };
+		if (!capturing() || !sticky || !ctx.hasUI || event.source !== "interactive" || event.streamingBehavior) return { action: "continue" as const };
 		const text = event.text.trim();
 		if (!text || text.startsWith("/")) return { action: "continue" as const };
 		if (text.startsWith("!")) return { action: "transform" as const, text: text.replace(/^!\s*/, "") };
@@ -722,6 +685,8 @@ export default function (pi: ExtensionAPI) {
 	function drain() {
 		draining = draining
 			.then(async () => {
+				const takenBy = owner();
+				if (takenBy && takenBy !== process.pid) return;
 				let names: string[] = [];
 				try {
 					names = fs.readdirSync(INBOX).filter((f) => f.endsWith(".json")).sort();
@@ -742,6 +707,7 @@ export default function (pi: ExtensionAPI) {
 						ctx.ui.notify("taki: request has no valid session", "error");
 						continue;
 					}
+					engaged = true;
 					sticky = session;
 					extras = extras.filter((x) => x.path !== session.path);
 					persist();
@@ -762,7 +728,7 @@ export default function (pi: ExtensionAPI) {
 		if (!ctx.hasUI || watcher) return;
 		try {
 			fs.mkdirSync(INBOX, { recursive: true });
-			fs.writeFileSync(PI_FILE, JSON.stringify({ pid: process.pid, pane: process.env.HERDR_PANE_ID ?? null, startedAt: Date.now() }));
+			if (!owner()) fs.writeFileSync(PI_FILE, JSON.stringify({ pid: process.pid, pane: process.env.HERDR_PANE_ID ?? null, startedAt: Date.now() }));
 			watcher = fs.watch(INBOX, () => drain());
 			drain(); // anything that arrived while Pi was not running
 		} catch (e: any) {
@@ -774,13 +740,13 @@ export default function (pi: ExtensionAPI) {
 		watcher?.close();
 		watcher = undefined;
 		try {
-			fs.unlinkSync(PI_FILE);
+			if (owner() === process.pid) fs.unlinkSync(PI_FILE);
 		} catch {}
 	}
 
 	pi.registerShortcut("alt+t", {
 		description: "taki: say what to do with the remembered session's recent chat",
-		handler: async (ctx) => tagFlow(ctx, "", false),
+		handler: async (ctx) => (claim(), tagFlow(ctx, "", false)),
 	});
 
 	/**
@@ -825,24 +791,6 @@ export default function (pi: ExtensionAPI) {
 			plainBusy = false;
 		}
 	}
-
-	/** Popup chat about any piece of text (not only highlighted phrases). */
-	async function askAbout(ctx: ExtensionContext, selection: string) {
-		const answerContext = ownLastAssistantText(ctx) ?? lastTagged ?? "";
-		await ctx.ui.custom<undefined>((tui, theme, _kb, done) => new ExplainChat(tui, theme, done, completer(ctx), selection, answerContext), {
-			overlay: true,
-			overlayOptions: { width: "80%", maxHeight: "85%", anchor: "center" },
-		});
-	}
-
-	pi.registerCommand("explain", {
-		description: "Popup chat about selected text (select it with the mouse, or copy it first, or pass text)",
-		handler: async (args, ctx) => {
-			const selection = args.trim() || readClipboard();
-			if (!selection) return ctx.ui.notify("Select some text first, or use /explain <text>", "error");
-			await askAbout(ctx, selection);
-		},
-	});
 
 	// Select any text with the mouse (Pi copies it to the clipboard on release), then press alt+a to ask about it.
 	// Extensions do not see mouse events (Pi handles them first), so there is no automatic hint after selecting.

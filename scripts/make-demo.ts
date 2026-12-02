@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spansFor, toPlain } from "../src/core/actions.ts";
-import { clearSwap, highlightCard, NUM, paint, setSwap, tagCard } from "../src/adapters/pi/render.ts";
+import { clearSwap, codeCard, highlightCard, NUM, paint, setNote, setSwap, tagCard } from "../src/adapters/pi/render.ts";
 import { type Mark, type Overlay, render, svgFromLines, theme } from "./lib.ts";
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
@@ -171,14 +171,14 @@ const ask = new Clip("ask", "Claude Code finished a long job. What happened?", 1
 }
 
 const tag = new Clip("tag", "Tags: what is each paragraph?", 16);
-tag.type([], "/tag", "1 · Type /tag");
+tag.type([], "/tax", "1 · Type /tax");
 tag.hold([cap(` ${tag.caption}`), ...Array(2).fill(""), ...picker("taki · pick a session", undefined, 0)], 2.8, { marks: [{ find: "▸ claude", to: "▸ claude", label: "2 · Pick your agent's session" }] });
 tag.hold(tag.screen([], working("TAGGING")), 0.8);
 tag.hold(tag.screen(tags), 3.2, { marks: [{ find: " ✓ WHAT IT IS ", label: "3 · A label per paragraph" }] });
 tag.hold(tag.screen(tags), 3.2, { marks: [{ find: "↳ The start of your prompt", to: "↳ The start of your prompt", label: "and why, in plain words" }] });
 
 const hl = new Clip("highlight", "Highlight: same color = same idea", 18);
-hl.type([], "/tag highlight the hard terms", "1 · Say what to mark");
+hl.type([], "/tax highlight the hard terms", "1 · Say what to mark");
 hl.hold(hl.screen([], working("HIGHLIGHT")), 0.8);
 hl.hold(hl.screen(highlight()), 3.2, { marks: [{ find: "① Cache", to: "④ Time", label: "2 · One color per idea" }] });
 hl.hold(hl.screen(highlight()), 3.6, { marks: [{ find: "Prompt caching" }, { find: "cache hit" }, { find: "cached prefix", label: "3 · Three wordings, one idea" }] });
@@ -212,7 +212,7 @@ const select = new Clip("plain-select", "Plain words: select anything, press Opt
 }
 
 const ev = new Clip("evidence", "Evidence: did it really do that?", 16);
-ev.type([], "/tag", "1 · Tag the answer");
+ev.type([], "/tax", "1 · Tag the answer");
 ev.hold(ev.screen([], working("TAGGING")), 0.8);
 ev.hold(ev.screen(evidence), 3.6, { marks: [{ find: "✎ src/auth.ts", to: "$ npm test", label: "2 · The tool calls behind the claim" }] });
 ev.hold(ev.screen(evidence), 3.6, { marks: [{ find: "⚠ no step shows", to: "⚠ no step shows", label: "3 · What nothing shows" }] });
@@ -240,7 +240,7 @@ const shot = new Clip("screenshot", "Screenshots: boxes in the same color as the
 }
 
 const many = new Clip("sessions", "Several agents at once", 15);
-many.type([], "/tag add", "1 · Add sessions");
+many.type([], "/tax add", "1 · Add sessions");
 for (const [ticks, sel] of [[[true, false, false], 1], [[true, true, false], 2], [[true, true, true], 2]] as const)
 	many.hold([cap(` ${many.caption}`), ...Array(2).fill(""), ...picker("taki · add sessions · Space tick · Enter add", [...ticks], sel)], 1.1, { marks: [{ find: "[x] claude", label: "2 · Space ticks each one" }] });
 many.type([], "summarize each in one line", "3 · Ask once", three);
@@ -253,9 +253,39 @@ const summary = [
 ];
 many.hold(many.screen(summary, three), 4.5, { marks: [{ find: "Session 1", to: "links still unchecked.", label: "One line per agent" }] });
 
+const code = new Clip("code", "AI wrote code you do not get? Ask which part does what", 22);
+{
+	const result = {
+		file: "src/Login.tsx",
+		start: 28,
+		lines: [
+			'<form onSubmit={handleSubmit}>',
+			'  {error && <p role="alert">{error}</p>}',
+			'  <button type="submit"',
+			'    disabled={sending}>',
+			'    {sending ? "Signing in…" : "Sign in"}',
+			'  </button>',
+			'</form>',
+		],
+		groups: [
+			{ label: "Send the form", meaning: "pressing the button sends email and password", lines: [28, 30] },
+			{ label: "No double click", meaning: "the button is locked while sending", lines: [31, 32] },
+			{ label: "Show errors", meaning: "a message appears if the login fails", lines: [29] },
+		],
+		sent: ["src/Login.tsx"],
+	};
+	const card = () => render(codeCard({ instruction: "explain the code that makes the Sign in button", code: result, source: src }, theme, () => {}), COLS);
+	code.type([], "/tax explain the code that makes the Sign in button", "1 · Say what you are looking for");
+	code.hold(code.screen([], working("READING CODE")), 0.9);
+	code.hold(code.screen(card()), 3.4, { marks: [{ find: "① Send the form", to: "③ Show errors", label: "2 · One color per purpose" }] });
+	code.hold(code.screen(card()), 3.6, { marks: [{ find: "disabled={sending}", label: "3 · Click a line you do not get" }] });
+	setNote(result, 31, "While this is true the button is greyed out, so it cannot be pressed twice.");
+	code.hold(code.screen(card()), 4.2, { marks: [{ find: "↳ While this is true", to: "pressed twice.", label: "4 · Explained under the line" }] });
+}
+
 // ---------- render ----------
 
-const clips = [ask, tag, hl, click, select, ev, shot, many];
+const clips = [ask, code, tag, hl, click, select, ev, shot, many];
 const full: string[] = [];
 const ffmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
 const concat = (list: string[], out: string) => {

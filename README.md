@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" alt="taki" width="420"></p>
+<p align="center"><img src="assets/logo.svg" alt="taki, command /tax" width="520"></p>
 
 <p align="center">
   <b>Make your coding agent's answers easy to read, and explain jargon right where it appears.</b><br>
@@ -19,14 +19,14 @@ Needs Node.js 22.19+, [Pi](https://pi.dev) 1.7+ and a model signed in inside Pi 
 git clone https://github.com/tinxai/taki.git
 cd taki
 npm install
-pi install "$PWD"     # now every `pi` has /tag
+pi install "$PWD"     # now every `pi` has /tax
 ```
 
 ## Use it
 
 Put your agent on the left and `pi` on the right.
 
-<p align="center"><img src="assets/steps.svg" alt="1 /tag pick your chat, 2 highlight hard words, 3 click a phrase or select text, get plain words" width="900"></p>
+<p align="center"><img src="assets/steps.svg" alt="1 /tax pick your chat, 2 highlight hard words, 3 click a phrase or select text, get plain words" width="900"></p>
 
 ## What you get
 
@@ -35,6 +35,16 @@ Put your agent on the left and `pi` on the right.
 Type it in your own words in the taki pane. taki reads the chat and answers shortly.
 
 <p align="center"><img src="assets/ask.gif" alt="Claude Code finishes a long job; you ask taki what changed and get a short plain answer" width="820"></p>
+
+### taki explains the code your agent wrote
+
+AI wrote code you cannot follow? Ask for the part you care about, for example `/tax explain the code that makes the Sign in button`. taki finds it in what the agent edited (or in the project folder), colors the lines by what they are for, and explains a line when you click it.
+
+<p align="center"><img src="assets/code.gif" alt="Ask for the code behind a button; lines are colored by purpose and explained on click" width="820"></p>
+
+- The code shown is copied from your file. The model only picks the lines and writes the explanations, so check that it picked the right part.
+- The files listed under the card are sent to your model. `.env`, key and credential files are never read.
+- It explains code. It does not judge it or look for bugs.
 
 ### taki rewrites a sentence without its jargon
 
@@ -56,7 +66,7 @@ You hit a word you do not know. Instead of a definition to read somewhere else, 
 
 ### taki labels each paragraph of an answer
 
-<p align="center"><img src="assets/tag.gif" alt="Type /tag, pick a session, each paragraph gets a label" width="820"></p>
+<p align="center"><img src="assets/tag.gif" alt="Type /tax, pick a session, each paragraph gets a label" width="820"></p>
 
 ### taki colors the phrases that share one idea
 
@@ -78,7 +88,7 @@ If the agent saw a screenshot, taki boxes where each idea shows up. Needs a mode
 
 ### You ask several agents one question
 
-You add sessions once with `/tag add`, then every question goes to all of them.
+You add sessions once with `/tax add`, then every question goes to all of them.
 
 <p align="center"><img src="assets/sessions.gif" alt="Add several sessions and ask once" width="820"></p>
 
@@ -90,26 +100,27 @@ You stay in your agent and say *"use taki to highlight your last answer"*. The r
 npm run skills        # installs the skill into Claude Code and Codex (the ones you have)
 ```
 
-Then open `pi` in another pane and start a new agent session. Codex may ask you to approve the command, because it writes outside your project. Asked this way, taki reads the chat as it was before your request, and tags show no tool evidence.
+Then open `pi` in another pane, type `/tax` once and start a new agent session. Codex may ask you to approve the command, because it writes outside your project. Asked this way, taki reads the chat as it was before your request, and tags show no tool evidence.
 
 ## Commands
 
 | Command | Does |
 |---|---|
-| `/tag` | pick a session and tag its latest answer |
-| `/tag <wish>` | do it on the remembered session (highlight, explain, translate, ...) |
-| `/tag pick` · `/tag here <wish>` | switch session · use this Pi chat |
-| `/tag add` · `/tag drop` · `/tag solo` | read up to 5 sessions at once (Space ticks) |
-| `/tag all <wish>` | ask all of them |
-| `/tag plain [phrase]` | plain version without using the mouse |
-| `/tag terms` · `/tag know <term>` · `/tag forget <term>` | words already explained to you |
-| `/tag off` · `/tag on` | stop / start sending plain typing to taki |
-| `/explain` | chat about the text you copied |
-| `/tags` | automatic tags on Pi's own answers, on/off |
+| `/tax` | pick a session and tag its latest answer |
+| `/tax explain the code that ...` | find that code, color it, explain it |
+| `/tax <wish>` | do it on the remembered session (highlight, explain, translate, ...) |
+| `/tax pick` · `/tax here <wish>` | switch session · use this Pi chat |
+| `/tax add` · `/tax drop` · `/tax solo` | read up to 5 sessions at once (Space ticks) |
+| `/tax all <wish>` | ask all of them |
+| `/tax plain [phrase]` | plain version without using the mouse |
+| `/tax terms` · `/tax know <term>` · `/tax forget <term>` | words already explained to you |
+| `/tax off` · `/tax on` | stop / start sending plain typing to taki |
+| `/tax auto` | automatic tags on Pi's own answers, on/off |
 
 ## Good to know
 
-- Each action calls the model Pi is using, so it counts against your account. A rewrite is two calls. Pi's own answers are tagged automatically (`/tags` turns that off).
+- Plain typing goes to taki only after you use `/tax` in that Pi, and requests from agents go to the Pi where you used `/tax` last.
+- Each action calls the model Pi is using, so it counts against your account. A rewrite is two calls. Pi's own answers are tagged automatically (`/tax auto` turns that off).
 - Click and select need Pi's default fullscreen mode.
 - taki sees the last 10 messages of a session (4 each with several sessions), long ones cut.
 - Nothing is sent back into your agent.
@@ -129,7 +140,7 @@ Then open `pi` in another pane and start a new agent session. Codex may ask you 
 
 **Troubleshooting**
 
-- No `/tag` in Pi: run `pi list`; it should show the taki folder.
+- No `/tax` in Pi: run `pi list`; it should show the taki folder.
 - Option+A does nothing: select text first, and keep the input box empty.
 - No screenshot shown: the model must accept images; only the 3 newest PNG/JPEG of the latest turn are used.
 - Update: `git pull && npm install`, then `/reload` in Pi.

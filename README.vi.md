@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" alt="taki" width="420"></p>
+<p align="center"><img src="assets/logo.svg" alt="taki, command /tax" width="520"></p>
 
 <p align="center">
   <b>Giúp câu trả lời của coding agent dễ đọc, và giải thích thuật ngữ ngay tại chỗ nó xuất hiện.</b><br>
@@ -19,14 +19,14 @@ Cần Node.js 22.19+, [Pi](https://pi.dev) 1.7+ và một model đã đăng nh�
 git clone https://github.com/tinxai/taki.git
 cd taki
 npm install
-pi install "$PWD"     # từ giờ mọi `pi` đều có /tag
+pi install "$PWD"     # từ giờ mọi `pi` đều có /tax
 ```
 
 ## Cách dùng
 
 Đặt agent bên trái, `pi` bên phải.
 
-<p align="center"><img src="assets/steps.vi.svg" alt="1 /tag chọn chat, 2 đánh dấu từ khó, 3 bấm cụm hoặc bôi đen, nhận lời dễ hiểu" width="900"></p>
+<p align="center"><img src="assets/steps.vi.svg" alt="1 /tax chọn chat, 2 đánh dấu từ khó, 3 bấm cụm hoặc bôi đen, nhận lời dễ hiểu" width="900"></p>
 
 ## Có gì
 
@@ -35,6 +35,16 @@ pi install "$PWD"     # từ giờ mọi `pi` đều có /tag
 Gõ bằng lời của bạn trong pane taki. taki đọc cuộc chat và trả lời ngắn gọn.
 
 <p align="center"><img src="assets/ask.gif" alt="Claude Code làm xong một việc dài; bạn hỏi taki đã đổi gì và nhận câu trả lời ngắn, dễ hiểu" width="820"></p>
+
+### taki giải thích code mà agent đã viết
+
+AI viết code bạn không theo kịp? Hỏi đúng phần bạn cần, ví dụ `/tax giải thích đoạn code tạo ra nút Sign in`. taki tìm nó trong những gì agent đã sửa (hoặc trong thư mục dự án), tô màu các dòng theo công dụng, và giải thích dòng nào bạn bấm vào.
+
+<p align="center"><img src="assets/code.gif" alt="Hỏi code đằng sau một nút; các dòng được tô theo công dụng và giải thích khi bấm" width="820"></p>
+
+- Code hiển thị được copy từ file của bạn. Model chỉ chọn dòng và viết giải thích, nên hãy kiểm tra nó chọn đúng phần chưa.
+- Các file ghi dưới thẻ được gửi cho model của bạn. File `.env`, khoá và credential không bao giờ được đọc.
+- Nó giải thích code, không chấm code và không tìm bug.
 
 ### taki viết lại câu, bỏ thuật ngữ
 
@@ -56,7 +66,7 @@ Bạn gặp một từ không biết. Thay vì đưa định nghĩa để bạn 
 
 ### taki gắn nhãn cho từng đoạn của câu trả lời
 
-<p align="center"><img src="assets/tag.gif" alt="Gõ /tag, chọn session, mỗi đoạn có nhãn" width="820"></p>
+<p align="center"><img src="assets/tag.gif" alt="Gõ /tax, chọn session, mỗi đoạn có nhãn" width="820"></p>
 
 ### taki tô cùng màu các cụm cùng một ý
 
@@ -78,7 +88,7 @@ Nếu agent đã xem ảnh chụp, taki khoanh chỗ mỗi ý xuất hiện. C�
 
 ### Bạn hỏi nhiều agent cùng một câu
 
-Bạn thêm session một lần bằng `/tag add`, rồi mỗi câu hỏi đi tới tất cả.
+Bạn thêm session một lần bằng `/tax add`, rồi mỗi câu hỏi đi tới tất cả.
 
 <p align="center"><img src="assets/sessions.gif" alt="Thêm nhiều session và hỏi một lần" width="820"></p>
 
@@ -90,26 +100,27 @@ Bạn vẫn ở trong agent và nói *"dùng taki để highlight câu trả l�
 npm run skills        # cài skill vào Claude Code và Codex (cái nào bạn có)
 ```
 
-Sau đó mở `pi` ở pane khác và mở phiên agent mới. Codex có thể hỏi bạn cho phép lệnh, vì nó ghi ra ngoài dự án. Gọi theo cách này, taki đọc cuộc chat như trước lúc bạn yêu cầu, và tag không kèm bằng chứng tool.
+Sau đó mở `pi` ở pane khác, gõ `/tax` một lần và mở phiên agent mới. Codex có thể hỏi bạn cho phép lệnh, vì nó ghi ra ngoài dự án. Gọi theo cách này, taki đọc cuộc chat như trước lúc bạn yêu cầu, và tag không kèm bằng chứng tool.
 
 ## Lệnh
 
 | Lệnh | Làm gì |
 |---|---|
-| `/tag` | chọn session và tag câu trả lời mới nhất |
-| `/tag <yêu cầu>` | chạy trên session đã nhớ (highlight, giải thích, dịch, ...) |
-| `/tag pick` · `/tag here <yêu cầu>` | đổi session · dùng chat Pi này |
-| `/tag add` · `/tag drop` · `/tag solo` | đọc tối đa 5 session cùng lúc (Space để tick) |
-| `/tag all <yêu cầu>` | hỏi tất cả |
-| `/tag plain [cụm]` | viết lại dễ hiểu, không cần chuột |
-| `/tag terms` · `/tag know <từ>` · `/tag forget <từ>` | những từ đã được giải thích |
-| `/tag off` · `/tag on` | tắt / bật việc gõ thường đi vào taki |
-| `/explain` | chat về đoạn bạn đã copy |
-| `/tags` | bật/tắt tag tự động cho câu trả lời của Pi |
+| `/tax` | chọn session và tag câu trả lời mới nhất |
+| `/tax giải thích đoạn code ...` | tìm đoạn code đó, tô màu, giải thích |
+| `/tax <yêu cầu>` | chạy trên session đã nhớ (highlight, giải thích, dịch, ...) |
+| `/tax pick` · `/tax here <yêu cầu>` | đổi session · dùng chat Pi này |
+| `/tax add` · `/tax drop` · `/tax solo` | đọc tối đa 5 session cùng lúc (Space để tick) |
+| `/tax all <yêu cầu>` | hỏi tất cả |
+| `/tax plain [cụm]` | viết lại dễ hiểu, không cần chuột |
+| `/tax terms` · `/tax know <từ>` · `/tax forget <từ>` | những từ đã được giải thích |
+| `/tax off` · `/tax on` | tắt / bật việc gõ thường đi vào taki |
+| `/tax auto` | bật/tắt tag tự động cho câu trả lời của Pi |
 
 ## Cần biết
 
-- Mỗi thao tác gọi model Pi đang dùng nên tính vào tài khoản của bạn. Một lần viết lại là hai lượt gọi. Câu trả lời của Pi được tag tự động (`/tags` để tắt).
+- Chữ gõ thường chỉ đi vào taki sau khi bạn dùng `/tax` trong Pi đó, và yêu cầu từ agent đi tới Pi bạn dùng `/tax` gần nhất.
+- Mỗi thao tác gọi model Pi đang dùng nên tính vào tài khoản của bạn. Một lần viết lại là hai lượt gọi. Câu trả lời của Pi được tag tự động (`/tax auto` để tắt).
 - Bấm và bôi đen cần chế độ fullscreen mặc định của Pi.
 - taki thấy 10 tin nhắn cuối của một session (nhiều session thì mỗi cái 4), tin dài bị cắt.
 - Không gửi gì ngược lại agent của bạn.
@@ -129,7 +140,7 @@ Sau đó mở `pi` ở pane khác và mở phiên agent mới. Codex có thể h
 
 **Xử lý lỗi**
 
-- Pi không có `/tag`: chạy `pi list`, phải thấy thư mục taki.
+- Pi không có `/tax`: chạy `pi list`, phải thấy thư mục taki.
 - Option+A không làm gì: bôi đen trước, và để ô nhập trống.
 - Không thấy ảnh: model phải nhận ảnh; chỉ lấy 3 ảnh PNG/JPEG mới nhất của lượt cuối.
 - Cập nhật: `git pull && npm install`, rồi `/reload` trong Pi.

@@ -131,17 +131,6 @@ export async function tagText(complete: Complete, text: string, opts: { signal?:
 	return parseTags(raw, paragraphs, steps);
 }
 
-// ---------- explain ----------
-
-export const EXPLAIN_SYSTEM = `You explain terms and passages from a coding agent's output to a developer who may not know the jargon.
-Start with the plain meaning in one or two sentences, then what it means in this context, then a tiny concrete example if useful.
-Be brief. Answer in the language the user writes in (default: the language of the selected text).`;
-
-export function explainPrompt(answerContext: string, selection: string, history: { role: "user" | "assistant"; text: string }[]): string {
-	const convo = history.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.text}`).join("\n\n");
-	return `The assistant's last answer (context):\n"""\n${answerContext.slice(0, 6000)}\n"""\n\nSelected text:\n"""\n${selection.slice(0, 3000)}\n"""\n\nConversation so far:\n${convo}`;
-}
-
 // ---------- free-form: the user types what they want done with a session ----------
 
 export const FREEFORM_SYSTEM = `You see the recent transcript of a conversation between a user and a coding agent (oldest to newest).

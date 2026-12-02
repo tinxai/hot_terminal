@@ -172,7 +172,7 @@ import { offsetAt } from "../src/adapters/pi/render.ts";
 	check("click: past the end of the line is nothing", offsetAt(pl, w, 200, row) === undefined);
 	const answers = ["Using the saved copy fails, so you pay the full price.", '{"same":true,"why":"same facts"}'];
 	const seen: string[] = [];
-	const r = await plainSentence(async (sys, user) => (seen.push(user), answers.shift()!), pl, "cache miss", "A cache miss is billed at the full price.");
+	const r = await plainSentence(async (_sys, user) => (seen.push(user), answers.shift()!), pl, "cache miss", "A cache miss is billed at the full price.");
 	check("plainSentence returns rewrite and a same-meaning check", r.rewrite.startsWith("Using the saved copy") && r.same === true && seen.length === 2 && /Term to remove: cache miss/.test(seen[0]!));
 	const bad = await plainSentence(async () => "CANNOT: the term is the whole point", pl, "cache miss", "A cache miss is billed.");
 	check("plainSentence passes on CANNOT", bad.rewrite === "" && /whole point/.test(bad.note));
@@ -219,6 +219,47 @@ import { beforeRequest } from "../src/core/transcripts.ts";
 	const chat = [m("user", "explain", 1), m("assistant", "the answer", 2), m("user", "use taki on it", 3), m("assistant", "sending…", 4), m("assistant", "sent", 6)];
 	check("the sending turn is left out", beforeRequest(chat, 5000).map((x) => x.text).join() === "explain,the answer");
 	check("nothing earlier to read: keep the chat", beforeRequest(chat.slice(2), 5000).length === 3);
+}
+
+// ----- explain the code that makes X -----
+import { findCode, parseCode, safeFile, touchedFiles, wantsCode } from "../src/core/code.ts";
+import { codeCard, setNote } from "../src/adapters/pi/render.ts";
+{
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "taki-code-"));
+	fs.mkdirSync(path.join(dir, "src"));
+	fs.writeFileSync(path.join(dir, "src", "login.ts"), "export function login() {\n  const x = 1;\n  button.disabled = true;\n  api.post('/login');\n}\n");
+	fs.writeFileSync(path.join(dir, ".env"), "KEY=1");
+	fs.writeFileSync(path.join(dir, "secrets.json"), "{}");
+	fs.writeFileSync(path.join(dir, "other.ts"), "export const y = 2;\n");
+	fs.writeFileSync(path.join(os.tmpdir(), "taki-outside.ts"), "x");
+	fs.symlinkSync(path.join(os.tmpdir(), "taki-outside.ts"), path.join(dir, "link.ts"));
+	check("code request is recognised", wantsCode("giải thích đoạn code tạo ra nút Login") && wantsCode("explain the code that sends the form") && !wantsCode("highlight the keywords"));
+	check("secrets, outside files and links out are never read", [".env", "secrets.json", "../taki-outside.ts", "link.ts"].every((f) => safeFile(dir, f) === undefined) && safeFile(dir, "src/login.ts") === path.join("src", "login.ts"));
+	const log = path.join(dir, "s.jsonl");
+	fs.writeFileSync(log, [
+		JSON.stringify({ message: { content: [{ type: "tool_use", name: "Edit", input: { file_path: path.join(dir, "other.ts") } }] } }),
+		JSON.stringify({ payload: { type: "custom_tool_call", input: "*** Begin Patch\n*** Update File: src/login.ts\n@@\n" } }),
+		JSON.stringify({ message: { content: [{ type: "tool_use", name: "Write", input: { file_path: path.join(dir, ".env") } }] } }),
+	].join("\n"));
+	check("edited files come from the session, newest first, secrets left out", touchedFiles({ agent: "claude", id: "c", path: log, cwd: dir, mtimeMs: 0 }).join() === `${path.join("src", "login.ts")},other.ts`);
+	const reply = '{"found":true,"file":"src/login.ts","start":3,"end":4,"groups":[{"label":"Lock","meaning":"m","lines":[3,99]},{"label":"Send","meaning":"m","lines":[3,4]}]}';
+	const code = parseCode(reply, dir, ["src/login.ts"])!;
+	check("code lines are copied from the file; invented and repeated line numbers dropped", code.lines.join("|") === "  button.disabled = true;|  api.post('/login');" && code.groups.map((g) => g.lines.join()).join("|") === "3|4");
+	check("a file that was not sent is refused", parseCode(reply, dir, ["other.ts"]) === undefined);
+	const answers = ['{"found":false}', '{"files":["src/login.ts","../x.ts"]}', reply];
+	const found = await findCode(async () => answers.shift()!, "login code", dir, ["other.ts"]);
+	check("falls back to the project files when the edits do not have it", found.result?.file === "src/login.ts" && found.result.sent.join() === "other.ts,src/login.ts");
+	const theme = { fg: (_c: string, t: string) => t, bg: (_c: string, t: string) => t, bold: (t: string) => t };
+	let clicked = 0;
+	const card = codeCard({ instruction: "i", code: found.result! }, theme, (_c, line) => (clicked = line));
+	const rows = card.render(80).map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""));
+	const y = rows.findIndex((l) => l.includes("api.post"));
+	card.handleMouse({ type: "click", button: "left", x: 8, y, screenX: 8, screenY: y, width: 80, height: rows.length, shift: false, alt: false, ctrl: false });
+	check("clicking a code line reports that line", clicked === 4);
+	setNote(found.result!, 4, "Sends the login form.");
+	check("an explanation appears under its line", card.render(80).some((l) => l.includes("↳ Sends the login form.")));
+	fs.rmSync(dir, { recursive: true, force: true });
+	fs.rmSync(path.join(os.tmpdir(), "taki-outside.ts"), { force: true });
 }
 
 if (failed) process.exitCode = 1;

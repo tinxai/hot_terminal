@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { Box, type Component, getCapabilities, Image, Markdown, Text, type TuiMouseEvent, type TuiMouseEventResult, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import type { HlGroup, Span } from "../../core/actions.ts";
+import type { CodeResult } from "../../core/code.ts";
 import { halfBlocks, type Placed } from "../../core/annotate.ts";
 import type { Kind, Shot, Source, Tag } from "../../core/types.ts";
 
@@ -254,7 +255,7 @@ export function highlightCard(d: HighlightCardData | undefined, theme: unknown, 
 	}
 	box.addChild(new Text("", 0, 0));
 	box.addChild(new ClickableText(d?.plain ?? "", d?.spans ?? [], onTerm));
-	if (onTerm) box.addChild(new Text(t.fg("dim", "click a colored phrase to rewrite its sentence without it, right here · click the sentence to undo · or /tag plain"), 0, 0));
+	if (onTerm) box.addChild(new Text(t.fg("dim", "click a colored phrase to rewrite its sentence without it, right here · click the sentence to undo · or /tax plain"), 0, 0));
 	addShots(box, t, d?.shots);
 	return box;
 }
@@ -266,5 +267,84 @@ export function textCard(d: TextCardData | undefined, theme: unknown, markdownTh
 	box.addChild(new Text(`${t.fg("accent", "›")} ${t.fg("muted", d?.action ?? "")}`, 0, 0));
 	box.addChild(new Text("", 0, 0));
 	box.addChild(new Markdown(d?.text ?? "", 0, 0, markdownTheme));
+	return box;
+}
+
+// ---------- code: lines painted by purpose; click a line to have it explained under it ----------
+
+export interface CodeCardData {
+	instruction: string;
+	code: CodeResult;
+	source?: Source;
+}
+
+const lineNotes = new Map<string, Map<number, string>>();
+const codeKey = (c: CodeResult) => `${c.file}:${c.start}:${c.lines.join("\n")}`;
+export const noteOf = (c: CodeResult, line: number) => lineNotes.get(codeKey(c))?.get(line);
+export function setNote(c: CodeResult, line: number, text: string | undefined) {
+	const notes = lineNotes.get(codeKey(c)) ?? new Map<number, string>();
+	if (text === undefined) notes.delete(line);
+	else notes.set(line, text);
+	lineNotes.set(codeKey(c), notes);
+}
+
+export type LineClick = (code: CodeResult, line: number, instruction: string) => void;
+
+class ClickableCode implements Component {
+	private readonly data: CodeCardData;
+	private readonly onLine: LineClick | undefined;
+	/** Which file line each rendered row belongs to. */
+	private rows: number[] = [];
+	constructor(data: CodeCardData, onLine: LineClick | undefined) {
+		this.data = data;
+		this.onLine = onLine;
+	}
+	render(width: number): readonly string[] {
+		const { code } = this.data;
+		const out: string[] = [];
+		this.rows = [];
+		const digits = String(code.start + code.lines.length - 1).length;
+		code.lines.forEach((raw, i) => {
+			const n = code.start + i;
+			const g = code.groups.findIndex((x) => x.lines.includes(n));
+			const text = raw.replace(/\t/g, "  ");
+			const indent = text.length - text.trimStart().length;
+			const body = g < 0 ? text : text.slice(0, indent) + paint(g, text.slice(indent));
+			const mark = g < 0 ? " " : paint(g, NUM[g]!);
+			// long lines wrap under their own gutter instead of being cut
+			wrapTextWithAnsi(body, Math.max(10, width - digits - 5)).forEach((part, k) => {
+				out.push(`${k ? " " : mark} \x1b[38;5;244m${k ? " ".repeat(digits) : String(n).padStart(digits)} │\x1b[39m ${part}\x1b[0m`);
+				this.rows.push(n);
+			});
+			const note = noteOf(code, n);
+			if (note)
+				for (const l of wrapTextWithAnsi(note, Math.max(10, width - digits - 8))) {
+					out.push(`${" ".repeat(digits + 5)}\x1b[38;5;114m↳ ${l}\x1b[39m`);
+					this.rows.push(n);
+				}
+		});
+		return out;
+	}
+	handleMouse(e: TuiMouseEvent): TuiMouseEventResult | undefined {
+		if (!this.onLine || e.type !== "click" || e.button !== "left") return undefined;
+		const n = this.rows[e.y];
+		if (n === undefined) return undefined;
+		this.onLine(this.data.code, n, this.data.instruction);
+		return { handled: true, render: true };
+	}
+	invalidate() {}
+}
+
+export function codeCard(d: CodeCardData | undefined, theme: unknown, onLine?: LineClick): Box {
+	const t = theme as any;
+	const box = new Box(1, 0);
+	box.addChild(header(t, "taki · code", d?.source));
+	if (!d) return box;
+	box.addChild(new Text(`${t.fg("accent", "›")} ${t.fg("muted", d.instruction)}`, 0, 0));
+	d.code.groups.forEach((g, i) => box.addChild(new Text(`${paint(i, ` ${NUM[i]} ${g.label} `)} ${t.fg("muted", g.meaning)}`, 0, 0)));
+	box.addChild(new Text("", 0, 0));
+	box.addChild(new Text(t.fg("dim", `${d.code.file} · lines ${d.code.start}–${d.code.start + d.code.lines.length - 1}`), 0, 0));
+	box.addChild(new ClickableCode(d, onLine));
+	box.addChild(new Text(t.fg("dim", `${onLine ? "click a line to have it explained · " : ""}files sent to the model: ${d.code.sent.join(", ")}`), 0, 0));
 	return box;
 }

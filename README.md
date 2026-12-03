@@ -15,7 +15,7 @@ HoT is a [Pi](https://pi.dev) extension. It reads the chat of **Claude Code, Cod
 Needs Node.js 22.19+, [Pi](https://pi.dev) 1.7+ and a model signed in inside Pi (no extra API key).
 
 ```bash
-pi install git:github.com/tinxai/hot_terminal     # now every `pi` has /hot
+pi install npm:pi-hot     # now every `pi` has /hot
 ```
 
 ## Use it

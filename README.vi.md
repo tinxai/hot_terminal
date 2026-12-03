@@ -15,7 +15,7 @@ HoT là extension của [Pi](https://pi.dev). Nó đọc chat của **Claude Cod
 Cần Node.js 22.19+, [Pi](https://pi.dev) 1.7+ và một model đã đăng nhập trong Pi (không cần API key riêng).
 
 ```bash
-pi install git:github.com/tinxai/hot_terminal     # now every `pi` has /hot
+pi install npm:pi-hot     # now every `pi` has /hot
 ```
 
 ## Cách dùng

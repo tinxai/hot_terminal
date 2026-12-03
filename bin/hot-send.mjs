@@ -46,4 +46,4 @@ try {
 	alive = true;
 } catch {}
 
-console.log(alive ? `Sent to Pi: "${instruction || "tag"}" (${session.agent} · ${path.basename(session.cwd)}). The result appears in the Pi pane.` : `Request saved, but no Pi pane running HoT was found. Install HoT (pi install git:github.com/tinxai/hot_terminal), start pi, and it will pick this up.`);
+console.log(alive ? `Sent to Pi: "${instruction || "tag"}" (${session.agent} · ${path.basename(session.cwd)}). The result appears in the Pi pane.` : `Request saved, but no Pi pane running HoT was found. Install HoT (pi install npm:pi-hot), start pi, and it will pick this up.`);

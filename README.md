@@ -4,6 +4,12 @@
   <b>Make your coding agent's answers easy to read, and explain jargon right where it appears.</b>
 </p>
 
+<p align="center">
+  <a href="https://pi.dev/packages/pi-hot"><b>Pi package</b></a> ·
+  <a href="https://www.npmjs.com/package/pi-hot">npm</a> ·
+  <code>pi install npm:pi-hot</code>
+</p>
+
 <p align="center"><img src="assets/flow.svg" alt="Your agent writes its session file; HoT reads it in a Pi pane beside it" width="900"></p>
 
 HoT is a [Pi](https://pi.dev) extension. It reads the chat of **Claude Code, Codex or Pi** (read-only) and shows a colored, plain-language view of it in a pane next to your agent.

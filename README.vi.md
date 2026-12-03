@@ -4,6 +4,12 @@
   <b>Giúp câu trả lời của coding agent dễ đọc, và giải thích thuật ngữ ngay tại chỗ nó xuất hiện.</b>
 </p>
 
+<p align="center">
+  <a href="https://pi.dev/packages/pi-hot"><b>Pi package</b></a> ·
+  <a href="https://www.npmjs.com/package/pi-hot">npm</a> ·
+  <code>pi install npm:pi-hot</code>
+</p>
+
 <p align="center"><img src="assets/flow.vi.svg" alt="Agent ghi file session; HoT đọc nó trong một pane Pi bên cạnh" width="900"></p>
 
 HoT là extension của [Pi](https://pi.dev). Nó đọc chat của **Claude Code, Codex hoặc Pi** (chỉ đọc) rồi hiện bản có màu, lời dễ hiểu trong một pane cạnh agent của bạn.

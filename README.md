@@ -15,10 +15,7 @@ HoT is a [Pi](https://pi.dev) extension. It reads the chat of **Claude Code, Cod
 Needs Node.js 22.19+, [Pi](https://pi.dev) 1.7+ and a model signed in inside Pi (no extra API key).
 
 ```bash
-git clone https://github.com/tinxai/taki.git
-cd taki
-npm install
-pi install "$PWD"     # now every `pi` has /hot
+pi install git:github.com/tinxai/hot_terminal     # now every `pi` has /hot
 ```
 
 ## Use it
@@ -96,7 +93,7 @@ You add sessions once with `/hot add`, then every question goes to all of them.
 You stay in your agent and say *"use HoT to highlight your last answer"*. The result appears in the Pi pane.
 
 ```bash
-npm run skills        # installs the skill into Claude Code and Codex (the ones you have)
+/hot skills           # type this in Pi: installs the skill into Claude Code and Codex
 ```
 
 Then open `pi` in another pane, type `/hot` once and start a new agent session. Codex may ask you to approve the command, because it writes outside your project. Asked this way, HoT reads the chat as it was before your request, and tags show no tool evidence.
@@ -142,13 +139,13 @@ Then open `pi` in another pane, type `/hot` once and start a new agent session. 
 - No `/hot` in Pi: run `pi list`; it should show the HoT folder.
 - Option+A does nothing: select text first, and keep the input box empty.
 - No screenshot shown: the model must accept images; only the 3 newest PNG/JPEG of the latest turn are used.
-- Update: `git pull && npm install`, then `/reload` in Pi.
+- Update: `pi update --extensions`, then `/reload` in Pi.
 
 **Files:** memory in `~/.hot/memory.json`, annotated pictures in `~/.hot/img/` (never deleted by HoT).
 
 **Tested on** macOS, Pi 1.7.0, Herdr inside WezTerm. Clicks and selection were tested with simulated mouse input. The skill was triggered by one sentence in Claude Code and in Codex (non-interactive runs). Not tested: images in other terminals.
 
-**Develop:** `npm test` · `npm run typecheck` · `npm run demo` (needs `rsvg-convert` and `ffmpeg`).
+**Develop:** clone the repo, `npm install`, `pi install "$PWD"`, then `npm test` · `npm run typecheck` · `npm run demo` (needs `rsvg-convert` and `ffmpeg`).
 
 </details>
 
@@ -160,7 +157,7 @@ Then open `pi` in another pane, type `/hot` once and start a new agent session. 
   title   = {HoT: tag, highlight and explain your coding agent's chat},
   year    = {2026},
   version = {0.4.0},
-  url     = {https://github.com/tinxai/taki}
+  url     = {https://github.com/tinxai/hot_terminal}
 }
 ```
 

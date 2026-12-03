@@ -6,7 +6,7 @@
  *                    (start with "!" to talk to Pi's own agent; "/hot off" / "/hot on").
  *                    "/hot pick" switches, "/hot here ..." uses this Pi session, Alt+T opens the prompt box.
  *                    "/hot add" / "drop" / "solo" / "all ..." read several sessions at once.
- *                    "/hot plain [phrase]", "/hot terms" / "know <term>" / "forget <term|all>", "/hot auto [now]".
+ *                    "/hot skills" (let Claude Code and Codex send requests), "/hot plain [phrase]", "/hot terms" / "know <term>" / "forget <term|all>", "/hot auto [now]".
  *   Alt+A (Mac: Option+A)  rewrite the selected text without its jargon.
  * Inbox: other agents drop requests into ~/.hot/inbox (see bin/hot-send.mjs); this extension picks them up and shows the result here.
  * Env: HOT_MODEL="provider/id" picks a cheaper model; HOT_DEBUG=1 writes a debug log to /tmp/hot.log.
@@ -22,6 +22,7 @@ import { highlightText, plainSentence, sentenceRange, runFreeform, runMulti, tag
 import { addTerms, forgetTerm, loadMemory, saveMemory } from "../../core/memory.ts";
 import { annotateShots, itemsFromGroups, itemsFromTags } from "../../core/annotate.ts";
 import { type CodeResult, explainLine, findCode, touchedFiles, wantsCode } from "../../core/code.ts";
+import { installSkills } from "../../core/skills.ts";
 import { readSteps } from "../../core/steps.ts";
 import { beforeRequest, lastAssistant, listSessions, readMessages } from "../../core/transcripts.ts";
 import type { Complete, Msg, Session, Shot, Source, Step } from "../../core/types.ts";
@@ -626,6 +627,13 @@ export default function (pi: ExtensionAPI) {
 					ctx.ui.notify(`Tagging failed: ${e?.message ?? e}`, "error");
 				}
 				return;
+			}
+			if (/^skills$/i.test(instruction)) {
+				try {
+					return ctx.ui.notify(`${installSkills().join(" · ")}. Start a new agent session to use it.`, "info");
+				} catch (e: any) {
+					return ctx.ui.notify(`Could not install the skill: ${e?.message ?? e}`, "error");
+				}
 			}
 			if (/^here\b/i.test(instruction)) {
 				instruction = instruction.replace(/^here\b\s*/i, "");

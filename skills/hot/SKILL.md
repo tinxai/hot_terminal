@@ -9,7 +9,7 @@ Pi shows colored highlights and tags that this terminal cannot, so do NOT do the
 
 1. Run this one command, passing the user's request verbatim and in their own language:
 
-   node "{{HOT_DIR}}/bin/hot-send.mjs" --agent {{AGENT}} "<what the user wants done with the recent chat>"
+   node --no-warnings "{{HOT_DIR}}/bin/hot-send.mjs" --agent {{AGENT}} "<what the user wants done with the recent chat>"
 
    It writes a small request file under `~/.hot/inbox`. If a sandbox blocks that write, ask for approval to run it.
 2. Reply with one short sentence: it was sent, and the result will appear in the Pi pane. Do not paste or summarize any result.

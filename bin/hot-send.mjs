@@ -8,7 +8,11 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { listSessions } from "../src/core/transcripts.ts";
+import { stripTypeScriptTypes } from "node:module";
+
+// Node refuses to run .ts files inside node_modules (an npm install), so strip the types here. That file imports only Node built-ins.
+const source = fs.readFileSync(new URL("../src/core/transcripts.ts", import.meta.url), "utf8");
+const { listSessions } = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(source))}`);
 
 const args = process.argv.slice(2);
 let agent = "claude";
@@ -42,4 +46,4 @@ try {
 	alive = true;
 } catch {}
 
-console.log(alive ? `Sent to Pi: "${instruction || "tag"}" (${session.agent} · ${path.basename(session.cwd)}). The result appears in the Pi pane.` : `Request saved, but no Pi pane running HoT was found. Install HoT (pi install <HoT folder>), start pi, and it will pick this up.`);
+console.log(alive ? `Sent to Pi: "${instruction || "tag"}" (${session.agent} · ${path.basename(session.cwd)}). The result appears in the Pi pane.` : `Request saved, but no Pi pane running HoT was found. Install HoT (pi install git:github.com/tinxai/hot_terminal), start pi, and it will pick this up.`);

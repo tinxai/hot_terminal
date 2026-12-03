@@ -1,19 +1,20 @@
 {
-  "name": "hot",
+  "name": "pi-hot",
   "version": "0.4.0",
-  "description": "Tag, highlight and explain your coding agent's chat. Reads Claude Code, Codex and Pi sessions; shows the result in a Pi pane.",
+  "description": "Read your coding agent's chat in plain words: click jargon to rewrite it, highlight ideas, explain code. Pi extension for Claude Code, Codex and Pi sessions.",
   "scripts": {
     "typecheck": "tsc -p .",
-    "skills": "node bin/install-skills.mjs",
     "test": "tsx tests/core.test.ts",
     "demo": "tsx scripts/make-demo.ts"
   },
   "keywords": [
-    "pi-package",
-    "coding-agent",
     "claude-code",
     "codex",
+    "coding-agent",
+    "explain-code",
     "highlight",
+    "pi-extension",
+    "pi-package",
     "tui"
   ],
   "author": "Tin Nguyen (https://tinxai.github.io/)",
@@ -33,20 +34,29 @@
   "pi": {
     "extensions": [
       "./src/adapters/pi/extension.ts"
-    ]
+    ],
+    "image": "https://raw.githubusercontent.com/tinxai/hot_terminal/main/assets/plain-click.gif",
+    "video": "https://raw.githubusercontent.com/tinxai/hot_terminal/main/assets/demo.mp4"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tinxai/taki.git"
+    "url": "git+https://github.com/tinxai/hot_terminal.git"
   },
-  "homepage": "https://github.com/tinxai/taki",
+  "homepage": "https://github.com/tinxai/hot_terminal",
   "bugs": {
-    "url": "https://github.com/tinxai/taki/issues"
+    "url": "https://github.com/tinxai/hot_terminal/issues"
   },
   "engines": {
     "node": ">=22.19.0"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"
-  }
+  },
+  "files": [
+    "src",
+    "bin",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ]
 }

@@ -262,4 +262,15 @@ import { codeCard, setNote } from "../src/adapters/pi/render.ts";
 	fs.rmSync(path.join(os.tmpdir(), "taki-outside.ts"), { force: true });
 }
 
+// ----- the skill is installed with this folder's path -----
+import { installSkills } from "../src/core/skills.ts";
+{
+	const home = fs.mkdtempSync(path.join(os.tmpdir(), "hot-skill-"));
+	fs.mkdirSync(path.join(home, ".codex"));
+	const said = installSkills(home);
+	const text = fs.readFileSync(path.join(home, ".codex", "skills", "hot", "SKILL.md"), "utf8");
+	check("skill is installed for the agents that exist, with the path filled in", said.join("|") === "claude: not found, skipped|codex: skill installed" && text.includes("--agent codex") && !text.includes("{{"));
+	fs.rmSync(home, { recursive: true, force: true });
+}
+
 if (failed) process.exitCode = 1;

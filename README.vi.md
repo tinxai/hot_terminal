@@ -15,10 +15,7 @@ HoT là extension của [Pi](https://pi.dev). Nó đọc chat của **Claude Cod
 Cần Node.js 22.19+, [Pi](https://pi.dev) 1.7+ và một model đã đăng nhập trong Pi (không cần API key riêng).
 
 ```bash
-git clone https://github.com/tinxai/taki.git
-cd taki
-npm install
-pi install "$PWD"     # từ giờ mọi `pi` đều có /hot
+pi install git:github.com/tinxai/hot_terminal     # now every `pi` has /hot
 ```
 
 ## Cách dùng
@@ -96,7 +93,7 @@ Bạn thêm session một lần bằng `/hot add`, rồi mỗi câu hỏi đi t�
 Bạn vẫn ở trong agent và nói *"dùng HoT để highlight câu trả lời vừa rồi"*. Kết quả hiện trong pane Pi.
 
 ```bash
-npm run skills        # cài skill vào Claude Code và Codex (cái nào bạn có)
+/hot skills           # gõ trong Pi: cài skill vào Claude Code và Codex
 ```
 
 Sau đó mở `pi` ở pane khác, gõ `/hot` một lần và mở phiên agent mới. Codex có thể hỏi bạn cho phép lệnh, vì nó ghi ra ngoài dự án. Gọi theo cách này, HoT đọc cuộc chat như trước lúc bạn yêu cầu, và tag không kèm bằng chứng tool.
@@ -142,13 +139,13 @@ Sau đó mở `pi` ở pane khác, gõ `/hot` một lần và mở phiên agent 
 - Pi không có `/hot`: chạy `pi list`, phải thấy thư mục HoT.
 - Option+A không làm gì: bôi đen trước, và để ô nhập trống.
 - Không thấy ảnh: model phải nhận ảnh; chỉ lấy 3 ảnh PNG/JPEG mới nhất của lượt cuối.
-- Cập nhật: `git pull && npm install`, rồi `/reload` trong Pi.
+- Cập nhật: `pi update --extensions`, rồi `/reload` trong Pi.
 
 **File:** bộ nhớ ở `~/.hot/memory.json`, ảnh đã khoanh ở `~/.hot/img/` (HoT không tự xoá).
 
 **Đã thử trên** macOS, Pi 1.7.0, Herdr trong WezTerm. Bấm và bôi đen được thử bằng chuột giả lập. Skill đã được kích hoạt bằng một câu nói trong Claude Code và Codex (chạy không tương tác). Chưa thử: ảnh trên terminal khác.
 
-**Phát triển:** `npm test` · `npm run typecheck` · `npm run demo` (cần `rsvg-convert` và `ffmpeg`).
+**Phát triển:** clone repo, `npm install`, `pi install "$PWD"`, rồi `npm test` · `npm run typecheck` · `npm run demo` (cần `rsvg-convert` và `ffmpeg`).
 
 </details>
 
@@ -160,7 +157,7 @@ Sau đó mở `pi` ở pane khác, gõ `/hot` một lần và mở phiên agent 
   title   = {HoT: tag, highlight and explain your coding agent's chat},
   year    = {2026},
   version = {0.4.0},
-  url     = {https://github.com/tinxai/taki}
+  url     = {https://github.com/tinxai/hot_terminal}
 }
 ```
 

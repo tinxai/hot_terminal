@@ -328,6 +328,7 @@ The context is only there to help you understand; do not rewrite it.
 Rules:
 - Do not use the term, and do not swap it for another term that is just as technical. Say the idea in plain everyday words, inside the sentence. The sentence may get longer.
 - Keep every fact, number and name that is not the term. Do not add new claims.
+- The sentence may be only a fragment cut out of a longer one. Your reply is put back in exactly its place, so reply with a fragment that fits there: do not add words that already stand just before or after it in the context.
 - Same language as the sentence.
 - If the sentence cannot keep its meaning without the term, reply exactly: CANNOT: <short reason>
 Otherwise reply with the rewritten sentence only.`;
@@ -345,20 +346,28 @@ export interface PlainResult {
 	note: string;
 }
 
+/** A rewritten fragment goes back in place: drop its leading "a/an/the" when one already stands just before it ("a a lock"). */
+export function fitArticle(context: string, fragment: string, rewrite: string): string {
+	const at = context.indexOf(fragment);
+	const article = /^(a|an|the)\s+/i;
+	return at > 0 && !article.test(fragment) && /\b(a|an|the)\s+$/i.test(context.slice(0, at)) ? rewrite.replace(article, "") : rewrite;
+}
+
 export async function plainSentence(complete: Complete, plain: string, term: string, sentence: string, signal?: AbortSignal): Promise<PlainResult> {
 	const raw = (await complete(PLAIN_SYSTEM, `Term to remove: ${term}\n\nContext:\n"""\n${plain.slice(0, 3000)}\n"""\n\nSentence to rewrite:\n${sentence}`, signal)).trim().replace(/^["“]|["”]$/g, "");
 	if (!raw || /^CANNOT\b/i.test(raw)) return { term, original: sentence, rewrite: "", note: raw.replace(/^CANNOT:?\s*/i, "") || "no rewrite" };
+	const rewrite = fitArticle(plain, sentence, raw);
 	let same = true;
 	let note = "";
 	try {
-		const j = JSON.parse(((await complete(SAME_SYSTEM, `A: ${sentence}\nB: ${raw}`, signal)).match(/\{[\s\S]*\}/) ?? [""])[0]);
+		const j = JSON.parse(((await complete(SAME_SYSTEM, `A: ${sentence}\nB: ${rewrite}`, signal)).match(/\{[\s\S]*\}/) ?? [""])[0]);
 		same = j?.same !== false;
 		note = String(j?.why ?? "").slice(0, 200);
 	} catch {
 		same = false;
 		note = "meaning check unreadable";
 	}
-	return { term, original: sentence, rewrite: raw, same, note };
+	return { term, original: sentence, rewrite, same, note };
 }
 
 export function wantsHighlight(instruction: string): boolean {

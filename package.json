@@ -5,7 +5,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "tsx tests/core.test.ts",
-    "demo": "tsx scripts/make-demo.ts"
+    "demo": "tsx scripts/make-demo.ts",
+    "web": "tsx src/adapters/web/server.ts"
   },
   "keywords": [
     "claude-code",

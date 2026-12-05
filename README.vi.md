@@ -24,6 +24,26 @@ Cần Node.js 22.19+, [Pi](https://pi.dev) 1.7+ và một model đã đăng nh�
 pi install npm:pi-hot     # now every `pi` has /hot
 ```
 
+## Hoặc dùng HoT trên trình duyệt
+
+Mới: các thao tác tương tự trên một trang web chạy ngay trên máy bạn. **Không cần Pi.**
+
+```bash
+git clone https://github.com/tinxai/hot_terminal && cd hot_terminal
+npm install
+npm run web          # mở trang; Ctrl+C để tắt
+```
+
+Cần Node.js 22.19+ và lệnh `claude` (Claude Code) đã đăng nhập.
+
+<p align="center"><img src="assets/web-chat.jpg" alt="Một đoạn chat được tô màu theo ý, bên phải là ghi chú" width="900"></p>
+
+- Tìm kiếm mọi chat, highlight hoặc tag từng tin nhắn.
+- Click cụm được tô, hoặc bôi đen rồi bấm **Plain words**, để viết lại tại chỗ.
+- Hỏi về một chat (hoặc tối đa 5 chat), giải thích code theo từng dòng.
+
+Trang chỉ nghe trên `127.0.0.1` và cần token trong link. Model được gọi qua tài khoản `claude` của bạn (mặc định Haiku). Bản này chưa nằm trong gói npm.
+
 ## Cách dùng
 
 Đặt agent bên trái, `pi` bên phải.

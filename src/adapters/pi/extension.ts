@@ -379,11 +379,13 @@ export default function (pi: ExtensionAPI) {
 	});
 	pi.on("session_shutdown", async () => stopInbox());
 
-	// entry ids keep the old "taki-" prefix so cards saved in earlier sessions still render
-	pi.registerEntryRenderer<CardData>("taki-card", (entry, _opts, theme) => tagCard(entry.data, theme));
-	pi.registerEntryRenderer<HighlightCardData>("taki-highlight", (entry, _opts, theme) => highlightCard(entry.data, theme, (term, start, plain) => void plainFlow(lastCtx, plain, start, term)));
-	pi.registerEntryRenderer<CodeCardData>("taki-code", (entry, _opts, theme) => codeCard(entry.data, theme, (code, line, instruction) => void lineFlow(lastCtx, code, line, instruction)));
-	pi.registerEntryRenderer<TextCardData>("taki-text", (entry, _opts, theme) => textCard(entry.data, theme, getMarkdownTheme()));
+	// cards saved by earlier versions used the "taki-" prefix: both are drawn
+	for (const id of ["hot", "taki"]) {
+		pi.registerEntryRenderer<CardData>(`${id}-card`, (entry, _opts, theme) => tagCard(entry.data, theme));
+		pi.registerEntryRenderer<HighlightCardData>(`${id}-highlight`, (entry, _opts, theme) => highlightCard(entry.data, theme, (term, start, plain) => void plainFlow(lastCtx, plain, start, term)));
+		pi.registerEntryRenderer<CodeCardData>(`${id}-code`, (entry, _opts, theme) => codeCard(entry.data, theme, (code, line, instruction) => void lineFlow(lastCtx, code, line, instruction)));
+		pi.registerEntryRenderer<TextCardData>(`${id}-text`, (entry, _opts, theme) => textCard(entry.data, theme, getMarkdownTheme()));
+	}
 
 	async function tagAndAppend(ctx: ExtensionContext, text: string, source?: Source, session?: Session) {
 		let steps: Step[] = [];
@@ -402,7 +404,7 @@ export default function (pi: ExtensionAPI) {
 				log(`annotate failed: ${e?.message ?? e}`);
 			}
 			learn(terms);
-			pi.appendEntry<CardData>("taki-card", { tags, source, shots });
+			pi.appendEntry<CardData>("hot-card", { tags, source, shots });
 		}
 		return tags.length;
 	}
@@ -441,8 +443,8 @@ export default function (pi: ExtensionAPI) {
 			const { result, looked } = await withBusy(ctx, "reading code", () => findCode(completer(ctx), instruction, cwd, touched));
 			const source = session ? sourceOf(session, readMessages(session)) : undefined;
 			log(`code: ${touched.length} edited files, looked at ${looked.join(", ")}, found=${!!result}`);
-			if (result) pi.appendEntry<CodeCardData>("taki-code", { instruction, code: result, source });
-			else pi.appendEntry<TextCardData>("taki-text", { action: instruction, text: looked.length ? `I could not find that code. Files I looked at: ${looked.join(", ")}` : "I found no source files to look at in that project folder.", source });
+			if (result) pi.appendEntry<CodeCardData>("hot-code", { instruction, code: result, source });
+			else pi.appendEntry<TextCardData>("hot-text", { action: instruction, text: looked.length ? `I could not find that code. Files I looked at: ${looked.join(", ")}` : "I found no source files to look at in that project folder.", source });
 		} catch (e: any) {
 			ctx.ui.notify(`Failed: ${e?.message ?? e}`, "error");
 		}
@@ -494,14 +496,14 @@ export default function (pi: ExtensionAPI) {
 				}
 				if (h.groups.length) {
 					lastHl = { instruction, plain: h.plain, groups: h.groups, spans: h.spans, source, shots };
-					pi.appendEntry<HighlightCardData>("taki-highlight", lastHl);
+					pi.appendEntry<HighlightCardData>("hot-highlight", lastHl);
 				}
 				else ctx.ui.notify("Nothing to highlight for that request", "info");
 			} else {
 				const ans = await withBusy(ctx, instruction.slice(0, 24) || "working", () => runFreeform(completer(ctx), msgs, instruction, { glossary: mem.glossary }));
 				if (ans.text) {
 					learn(ans.terms);
-					pi.appendEntry<TextCardData>("taki-text", { action: instruction, text: ans.text, source });
+					pi.appendEntry<TextCardData>("hot-text", { action: instruction, text: ans.text, source });
 				}
 				else ctx.ui.notify("Empty result", "error");
 			}
@@ -522,7 +524,7 @@ export default function (pi: ExtensionAPI) {
 			if (!ans.text) return ctx.ui.notify("Empty result", "error");
 			learn(ans.terms);
 			const label = `${parts.length} sessions: ${parts.map((p) => path.basename(p.s.cwd)).join(", ")}`;
-			pi.appendEntry<TextCardData>("taki-text", { action: instruction || "summarize", text: ans.text, source: { agent: parts[0]!.s.agent, cwd: parts[0]!.s.cwd, id: "", snippet: "", label } });
+			pi.appendEntry<TextCardData>("hot-text", { action: instruction || "summarize", text: ans.text, source: { agent: parts[0]!.s.agent, cwd: parts[0]!.s.cwd, id: "", snippet: "", label } });
 		} catch (e: any) {
 			ctx.ui.notify(`Failed: ${e?.message ?? e}`, "error");
 		}
@@ -805,7 +807,7 @@ export default function (pi: ExtensionAPI) {
 			}
 			const r = await withBusy(ctx, "plain", () => plainSentence(completer(ctx), context, ALL, selection));
 			const verdict = !r.rewrite ? `⚠ cannot rewrite it: ${r.note}` : r.same ? "✓ same meaning" : `⚠ meaning may differ: ${r.note}`;
-			pi.appendEntry<TextCardData>("taki-text", { action: "plain: selected text", text: [`> ${selection}`, "", r.rewrite || "_(no plain version)_", "", verdict].join("\n") });
+			pi.appendEntry<TextCardData>("hot-text", { action: "plain: selected text", text: [`> ${selection}`, "", r.rewrite || "_(no plain version)_", "", verdict].join("\n") });
 		} catch (e: any) {
 			ctx.ui.notify(`plain failed: ${String(e?.message ?? e)}`, "error");
 		} finally {

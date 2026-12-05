@@ -38,7 +38,7 @@ import { addTerms, forgetTerm, loadMemory, saveMemory } from "../src/core/memory
 import { readSteps, stepLine } from "../src/core/steps.ts";
 import { runMulti, splitTerms, glossaryNote, highlightText } from "../src/core/actions.ts";
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "taki-test-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hot-test-"));
 
 // 1) same idea keeps its color across requests; a new idea gets a free one
 const mem = loadMemory(path.join(tmp, "m.json"));
@@ -112,7 +112,7 @@ check("the outline has the palette color of its tag", at(Math.round(0.5 * 199), 
 const two = PNG.sync.read(drawBoxes(shot, [{ rect: [50, 100, 400, 800], color: 0 }, { rect: [600, 100, 950, 800], color: 1 }])!);
 const px2 = (x: number, y: number) => [two.data[(y * 200 + x) * 4], two.data[(y * 200 + x) * 4 + 1], two.data[(y * 200 + x) * 4 + 2]].join();
 check("one picture can carry several boxes in different colors", px2(Math.round(0.225 * 199), 10 + 1) !== px2(Math.round(0.775 * 199), 10 + 1) && at(0, 0) < 200);
-const tdir = fs.mkdtempSync(path.join(os.tmpdir(), "taki-img-"));
+const tdir = fs.mkdtempSync(path.join(os.tmpdir(), "hot-img-"));
 const tg = [
 	{ kind: "conclusion" as const, label: "a", why: "y", preview: "z", color: 0, boxes: [{ step: 1, rect: [100, 100, 400, 500] as [number, number, number, number], note: "left" }] },
 	{ kind: "info" as const, label: "b", why: "y", preview: "z", color: 1, boxes: [{ step: 1, rect: [600, 100, 900, 500] as [number, number, number, number], note: "right" }] },
@@ -202,7 +202,7 @@ import { clearSwap, setSwap, swapsOf, viewOf } from "../src/adapters/pi/render.t
 // ----- Codex helper sessions are not listed -----
 import { listSessions } from "../src/core/transcripts.ts";
 {
-	const home = fs.mkdtempSync(path.join(os.tmpdir(), "taki-home-"));
+	const home = fs.mkdtempSync(path.join(os.tmpdir(), "hot-home-"));
 	const day = path.join(home, ".codex", "sessions", "2026", "01", "01");
 	fs.mkdirSync(day, { recursive: true });
 	const meta = (id: string, source: unknown) => `${JSON.stringify({ type: "session_meta", payload: { id, cwd: "/x", source } })}\n`;
@@ -216,7 +216,7 @@ import { listSessions } from "../src/core/transcripts.ts";
 import { beforeRequest } from "../src/core/transcripts.ts";
 {
 	const m = (role: "user" | "assistant", text: string, sec: number) => ({ role, text, ts: new Date(sec * 1000).toISOString() });
-	const chat = [m("user", "explain", 1), m("assistant", "the answer", 2), m("user", "use taki on it", 3), m("assistant", "sending…", 4), m("assistant", "sent", 6)];
+	const chat = [m("user", "explain", 1), m("assistant", "the answer", 2), m("user", "use hot on it", 3), m("assistant", "sending…", 4), m("assistant", "sent", 6)];
 	check("the sending turn is left out", beforeRequest(chat, 5000).map((x) => x.text).join() === "explain,the answer");
 	check("nothing earlier to read: keep the chat", beforeRequest(chat.slice(2), 5000).length === 3);
 }
@@ -225,16 +225,16 @@ import { beforeRequest } from "../src/core/transcripts.ts";
 import { findCode, parseCode, safeFile, touchedFiles, wantsCode } from "../src/core/code.ts";
 import { codeCard, setNote } from "../src/adapters/pi/render.ts";
 {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "taki-code-"));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hot-code-"));
 	fs.mkdirSync(path.join(dir, "src"));
 	fs.writeFileSync(path.join(dir, "src", "login.ts"), "export function login() {\n  const x = 1;\n  button.disabled = true;\n  api.post('/login');\n}\n");
 	fs.writeFileSync(path.join(dir, ".env"), "KEY=1");
 	fs.writeFileSync(path.join(dir, "secrets.json"), "{}");
 	fs.writeFileSync(path.join(dir, "other.ts"), "export const y = 2;\n");
-	fs.writeFileSync(path.join(os.tmpdir(), "taki-outside.ts"), "x");
-	fs.symlinkSync(path.join(os.tmpdir(), "taki-outside.ts"), path.join(dir, "link.ts"));
+	fs.writeFileSync(path.join(os.tmpdir(), "hot-outside.ts"), "x");
+	fs.symlinkSync(path.join(os.tmpdir(), "hot-outside.ts"), path.join(dir, "link.ts"));
 	check("code request is recognised", wantsCode("giải thích đoạn code tạo ra nút Login") && wantsCode("explain the code that sends the form") && !wantsCode("highlight the keywords"));
-	check("secrets, outside files and links out are never read", [".env", "secrets.json", "../taki-outside.ts", "link.ts"].every((f) => safeFile(dir, f) === undefined) && safeFile(dir, "src/login.ts") === path.join("src", "login.ts"));
+	check("secrets, outside files and links out are never read", [".env", "secrets.json", "../hot-outside.ts", "link.ts"].every((f) => safeFile(dir, f) === undefined) && safeFile(dir, "src/login.ts") === path.join("src", "login.ts"));
 	const log = path.join(dir, "s.jsonl");
 	fs.writeFileSync(log, [
 		JSON.stringify({ message: { content: [{ type: "tool_use", name: "Edit", input: { file_path: path.join(dir, "other.ts") } }] } }),
@@ -259,7 +259,7 @@ import { codeCard, setNote } from "../src/adapters/pi/render.ts";
 	setNote(found.result!, 4, "Sends the login form.");
 	check("an explanation appears under its line", card.render(80).some((l) => l.includes("↳ Sends the login form.")));
 	fs.rmSync(dir, { recursive: true, force: true });
-	fs.rmSync(path.join(os.tmpdir(), "taki-outside.ts"), { force: true });
+	fs.rmSync(path.join(os.tmpdir(), "hot-outside.ts"), { force: true });
 }
 
 // ----- the skill is installed with this folder's path -----
@@ -272,5 +272,38 @@ import { installSkills } from "../src/core/skills.ts";
 	check("skill is installed for the agents that exist, with the path filled in", said.join("|") === "claude: not found, skipped|codex: skill installed" && text.includes("--agent codex") && !text.includes("{{"));
 	fs.rmSync(home, { recursive: true, force: true });
 }
+
+// ----- web page: search, and a server that only answers its own page -----
+import { createServer, searchMessages } from "../src/adapters/web/server.ts";
+{
+	const home = fs.mkdtempSync(path.join(os.tmpdir(), "hot-web-"));
+	const dir = path.join(home, ".claude", "projects", "p");
+	fs.mkdirSync(dir, { recursive: true });
+	const line = (type: string, text: string) => JSON.stringify({ type, cwd: home, sessionId: "w1", message: { content: [{ type: "text", text }] } });
+	fs.writeFileSync(path.join(dir, "w1.jsonl"), [line("user", "why is it slow?"), line("assistant", "The cache has a short TTL. It expires fast.")].join("\n"));
+	check("search finds a phrase without caring about case", searchMessages([{ role: "assistant", text: "a **Short TTL** here" }], "short ttl")[0]?.match === "Short TTL");
+	const server = createServer({ token: "tok", home, memoryFile: path.join(home, "m.json"), complete: async (system) => (system.startsWith("Do the two") ? '{"same":true}' : "Cached data is kept only briefly.") });
+	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+	const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+	const call = async (name: string, body: object, token = "tok") => {
+		const res = await fetch(`${base}/api/${name}`, { method: "POST", headers: { "x-hot-token": token }, body: JSON.stringify(body) });
+		return { status: res.status, data: res.headers.get("content-type")?.includes("json") ? ((await res.json()) as any) : undefined };
+	};
+	check("no token, no chats", (await call("sessions", {}, "nope")).status === 403 && (await fetch(`${base}/`)).status === 403);
+	const list = (await call("sessions", {})).data;
+	const chat = (await call("session", { session: list[0].key })).data;
+	check("chats are listed with a title and opened by key", list.length === 1 && list[0].title === "why is it slow?" && chat.messages.length === 2);
+	const plain = chat.messages[1].text as string;
+	const at = plain.indexOf("TTL");
+	const r = (await call("plain", { session: list[0].key, message: chat.messages[1].key, text: plain, start: at, end: at + 3 })).data;
+	check("a clicked phrase rewrites its sentence", plain.slice(r.start, r.end) === "The cache has a short TTL." && r.rewrite === "Cached data is kept only briefly." && r.same);
+	check("a path is not accepted as a chat", (await call("session", { session: path.join(dir, "w1.jsonl") })).status === 400);
+	server.close();
+	fs.rmSync(home, { recursive: true, force: true });
+}
+
+// ----- a rewritten fragment does not repeat the article before it -----
+import { fitArticle } from "../src/core/actions.ts";
+check("no doubled article", fitArticle("I added a mutex here.", "mutex", "a lock") === "lock" && fitArticle("The mutex works.", "The mutex works.", "The lock works.") === "The lock works.");
 
 if (failed) process.exitCode = 1;

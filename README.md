@@ -7,7 +7,8 @@
 <p align="center">
   <a href="https://pi.dev/packages/pi-hot"><b>Pi package</b></a> ·
   <a href="https://www.npmjs.com/package/pi-hot">npm</a> ·
-  <code>pi install npm:pi-hot</code>
+  <code>pi install npm:pi-hot</code> ·
+  <a href="#or-use-hot-in-your-browser"><b>Web version</b></a>
 </p>
 
 <p align="center"><img src="assets/flow.svg" alt="Your agent writes its session file; HoT reads it in a Pi pane beside it" width="900"></p>
@@ -24,7 +25,33 @@ Needs Node.js 22.19+, [Pi](https://pi.dev) 1.7+ and a model signed in inside Pi 
 pi install npm:pi-hot     # now every `pi` has /hot
 ```
 
-## Use it
+## Or use HoT in your browser
+
+New: the same actions on a web page that runs on your machine. **No Pi needed.**
+
+```bash
+git clone https://github.com/tinxai/hot_terminal && cd hot_terminal
+npm install
+npm run web          # opens the page; Ctrl+C stops it
+```
+
+Needs Node.js 22.19+ and the `claude` command (Claude Code) signed in.
+
+<p align="center"><img src="assets/web-home.jpg" alt="Start page: your Claude Code, Codex and Pi chats on the left, a question box in the middle" width="900"></p>
+
+<p align="center"><img src="assets/web-chat.jpg" alt="A chat with colored highlights and one note per idea on the right" width="900"></p>
+
+<p align="center"><sub>Sample data, scripted highlight</sub></p>
+
+- **Search** all your chats, then open one at the matching message.
+- **Highlight** or **Tag** any message. Notes appear on the right.
+- **Click** a colored phrase, or select text and press **Plain words**, to rewrite it in place.
+- **Ask** about a chat, or tick up to 5 and ask them together.
+- **Explain code**: say which code you mean, then click a line.
+
+The page is served on `127.0.0.1` only, behind a random token. Model calls go through your `claude` login and count against your account (Haiku by default; `npm run web -- --model sonnet` to change). Search covers the 200 newest chats and the last 4 MB of each; an opened chat shows its last 40 messages. Highlights and notes are gone after a reload, and screenshot boxes are only in the Pi version. This is not in the npm package release yet, so run it from a clone.
+
+## Use it in Pi
 
 Put your agent on the left and `pi` on the right.
 
